@@ -137,6 +137,28 @@ const levelConfigs = {
         speed: 1.35,
         phase: 2.4,
       },
+      {
+        type: "barrier",
+        xRatio: 0.59,
+        yRatio: 0.25,
+        widthRatio: 0.022,
+        heightRatio: 0.17,
+        axis: "y",
+        travelRatio: 0.12,
+        speed: 1.55,
+        phase: 3.2,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.35,
+        yRatio: 0.63,
+        widthRatio: 0.16,
+        heightRatio: 0.022,
+        axis: "x",
+        travelRatio: 0.16,
+        speed: 1.45,
+        phase: 0.9,
+      },
     ],
   },
 };
@@ -389,6 +411,7 @@ function configureLevelObstacles() {
   }
 
   obstaclesInitialized = true;
+  updateObstacles(0);
 }
 
 function resizeObstacles() {
@@ -404,7 +427,7 @@ function resizeFinishPoint() {
   finishPoint.y = height * finishRatio.y;
 }
 
-function updateObstacles() {
+function updateObstacles(deltaTime = 0) {
   for (const obstacle of obstacles) {
     const movement =
       Math.sin(elapsedTime * obstacle.speed + obstacle.phase) *
@@ -412,16 +435,18 @@ function updateObstacles() {
     const movingOnX = obstacle.axis === "x";
     const movingOnY = obstacle.axis === "y";
 
+    const previousX = obstacle.x ?? width * obstacle.xRatio;
+    const previousY = obstacle.y ?? height * obstacle.yRatio;
     obstacle.x =
-      width *
-      (obstacle.xRatio +
-        (movingOnX ? movement : 0));
+      width * (obstacle.xRatio + (movingOnX ? movement : 0));
     obstacle.y =
-      height *
-      (obstacle.yRatio +
-        (movingOnY ? movement : 0));
+      height * (obstacle.yRatio + (movingOnY ? movement : 0));
     obstacle.width = width * obstacle.widthRatio;
     obstacle.height = height * obstacle.heightRatio;
+    obstacle.velocityX =
+      deltaTime > 0 ? (obstacle.x - previousX) / deltaTime : 0;
+    obstacle.velocityY =
+      deltaTime > 0 ? (obstacle.y - previousY) / deltaTime : 0;
   }
 }
 
@@ -733,6 +758,28 @@ function drawObstacles() {
 
     context.save();
     context.translate(obstacle.x, obstacle.y);
+
+    if (obstacle.type === "barrier") {
+      const velocityX = obstacle.velocityX || 0;
+      const velocityY = obstacle.velocityY || 0;
+      const trailScale = 0.08;
+      context.globalAlpha = 0.24;
+      context.strokeStyle = "#ffbf47";
+      context.lineWidth = 3;
+      context.shadowColor = "#ff6f47";
+      context.shadowBlur = 12;
+      context.beginPath();
+      context.moveTo(
+        obstacle.width * 0.5 - velocityX * trailScale,
+        obstacle.height * 0.5 - velocityY * trailScale,
+      );
+      context.lineTo(
+        obstacle.width * 0.5 + velocityX * trailScale,
+        obstacle.height * 0.5 + velocityY * trailScale,
+      );
+      context.stroke();
+      context.globalAlpha = 1;
+    }
 
     context.globalAlpha = 0.24;
     context.fillStyle = isBarrier ? "#ff6f47" : "#5cf2f2";
@@ -1358,11 +1405,16 @@ function resolveDroneObstacleCollisions() {
     drone.x += normalX * penetration;
     drone.y += normalY * penetration;
 
-    const velocityAlongNormal =
-      drone.velocityX * normalX + drone.velocityY * normalY;
-    if (velocityAlongNormal < 0) {
-      drone.velocityX -= velocityAlongNormal * normalX * 1.35;
-      drone.velocityY -= velocityAlongNormal * normalY * 1.35;
+    const obstacleVelocityX = obstacle.velocityX || 0;
+    const obstacleVelocityY = obstacle.velocityY || 0;
+    const relativeVelocityAlongNormal =
+      (drone.velocityX - obstacleVelocityX) * normalX +
+      (drone.velocityY - obstacleVelocityY) * normalY;
+    if (relativeVelocityAlongNormal < 0) {
+      drone.velocityX -=
+        relativeVelocityAlongNormal * normalX * 1.35;
+      drone.velocityY -=
+        relativeVelocityAlongNormal * normalY * 1.35;
     }
 
     if (collisionCooldown <= 0) {
@@ -1558,7 +1610,7 @@ function render(timestamp) {
   previousTimestamp = timestamp;
   elapsedTime += deltaTime;
 
-  updateObstacles();
+  updateObstacles(deltaTime);
 
   drawSky();
   drawStars(deltaTime);
@@ -1604,7 +1656,7 @@ nextLevelButton.addEventListener("click", () => {
     return;
   }
 
-  nextLevelStatus.textContent = "Level 3 will be available in Phase 9.";
+  nextLevelStatus.textContent = "Level 3 will be available in Phase 10.";
 });
 
 window.addEventListener("keydown", (event) => {
@@ -1673,6 +1725,9 @@ window.droneDash = {
         y: obstacle.y,
         width: obstacle.width,
         height: obstacle.height,
+        velocityX: obstacle.velocityX || 0,
+        velocityY: obstacle.velocityY || 0,
+        axis: obstacle.axis || null,
       })),
     };
   },
