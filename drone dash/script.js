@@ -18,6 +18,9 @@ const levelCompleteScreen = document.getElementById("level-complete-screen");
 const completionLevelLabel = document.getElementById("completion-level-label");
 const completionMessage = document.getElementById("completion-message");
 const finalScoreValue = document.getElementById("final-score-value");
+const finalRingsValue = document.getElementById("final-rings-value");
+const finalTimeValue = document.getElementById("final-time-value");
+const finalBatteryValue = document.getElementById("final-battery-value");
 const nextLevelButton = document.getElementById("next-level-button");
 const nextLevelStatus = document.getElementById("next-level-status");
 
@@ -49,6 +52,7 @@ let collisionCooldown = 0;
 let impactFlash = 0;
 let finishUnlocked = false;
 let levelCompleted = false;
+let level3Unlocked = false;
 let allRingsBonusAwarded = false;
 let currentLevel = 1;
 let levelRingTarget = 3;
@@ -1101,6 +1105,13 @@ function startLevel(level, preserveScore = false) {
   levelCompleteScreen.classList.remove("is-visible");
   levelCompleteScreen.setAttribute("aria-hidden", "true");
   nextLevelStatus.textContent = "";
+  nextLevelButton.disabled = level3Unlocked && currentLevel === 2;
+  nextLevelButton.textContent =
+    currentLevel === 2
+      ? level3Unlocked
+        ? "Level 3 Unlocked"
+        : "Unlock Level 3"
+      : "Next Level";
   objectiveLevelLabel.textContent = `Level ${currentLevel} Objective`;
   bonusValue.classList.toggle("is-visible", currentLevel === 2);
   bonusValue.classList.toggle("is-earned", false);
@@ -1119,6 +1130,9 @@ function completeLevel() {
   levelCompleted = true;
   activeKeys.clear();
   finalScoreValue.textContent = String(score).padStart(4, "0");
+  finalRingsValue.textContent = String(collectedRings);
+  finalTimeValue.textContent = formatMissionTime(missionElapsedTime);
+  finalBatteryValue.textContent = `${Math.ceil(batteryPercent)}%`;
   completionLevelLabel.textContent = `Level ${currentLevel}`;
   completionMessage.textContent =
     currentLevel === 2
@@ -1128,6 +1142,15 @@ function completeLevel() {
   levelCompleteScreen.setAttribute("aria-hidden", "false");
   objectiveValue.textContent = `Level ${currentLevel} complete`;
   nextLevelStatus.textContent = "";
+  if (currentLevel === 2 && level3Unlocked) {
+    nextLevelButton.disabled = true;
+    nextLevelButton.textContent = "Level 3 Unlocked";
+    nextLevelStatus.textContent = "Level 3 is already unlocked.";
+  } else {
+    nextLevelButton.disabled = false;
+    nextLevelButton.textContent =
+      currentLevel === 2 ? "Unlock Level 3" : "Next Level";
+  }
 }
 
 function updateLevelProgress() {
@@ -1716,7 +1739,13 @@ nextLevelButton.addEventListener("click", () => {
     return;
   }
 
-  nextLevelStatus.textContent = "Level 3 will be available in Phase 11.";
+  if (!level3Unlocked) {
+    level3Unlocked = true;
+    nextLevelButton.disabled = true;
+    nextLevelButton.textContent = "Level 3 Unlocked";
+    nextLevelStatus.textContent =
+      "Level 3 unlocked! Its gameplay will be available in Phase 12.";
+  }
 });
 
 window.addEventListener("keydown", (event) => {
@@ -1762,6 +1791,7 @@ window.droneDash = {
       levelCompleted,
       levelRingTarget,
       currentLevel,
+      level3Unlocked,
       allRingsBonusAwarded,
       collisionCount,
       impactFlash,

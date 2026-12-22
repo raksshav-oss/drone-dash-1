@@ -532,6 +532,36 @@ h1 span {
   letter-spacing: 0.08em;
 }
 
+.completion-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: -10px 0 24px;
+}
+
+.completion-summary div {
+  padding: 9px 8px;
+  border: 1px solid rgba(92, 242, 242, 0.14);
+  border-radius: 6px;
+  background: rgba(92, 242, 242, 0.035);
+}
+
+.completion-summary span {
+  display: block;
+  margin-bottom: 4px;
+  color: rgba(237, 247, 255, 0.42);
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.completion-summary strong {
+  color: #5cf2f2;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
 #next-level-button {
   min-width: 210px;
   padding: 14px 28px;
@@ -548,6 +578,14 @@ h1 span {
 
 #next-level-button:hover {
   background: #98ffff;
+}
+
+#next-level-button:disabled {
+  border-color: rgba(92, 242, 242, 0.24);
+  color: rgba(237, 247, 255, 0.56);
+  background: rgba(92, 242, 242, 0.12);
+  box-shadow: none;
+  cursor: default;
 }
 
 #next-level-button:focus-visible {
