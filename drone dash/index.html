@@ -25,13 +25,42 @@
       </section>
 
       <div id="hud" class="hud" aria-hidden="true">
-        <div class="hud-chip">
-          <span>Mission</span>
-          <strong>Live</strong>
-        </div>
-        <div class="hud-chip score-chip">
-          <span>Score</span>
-          <strong id="score-value">0000</strong>
+        <div class="hud-panel">
+          <div class="hud-heading">
+            <span class="hud-status-dot" aria-hidden="true"></span>
+            <span>Mission Live</span>
+          </div>
+
+          <div class="hud-stats">
+            <div class="hud-stat score-stat">
+              <span>Score</span>
+              <strong id="score-value" aria-live="polite">0000</strong>
+            </div>
+            <div class="hud-stat">
+              <span>Rings</span>
+              <strong id="rings-value" aria-live="polite">0</strong>
+            </div>
+            <div class="hud-stat">
+              <span>Time</span>
+              <strong id="timer-value">00:00</strong>
+            </div>
+            <div class="hud-stat battery-stat">
+              <span>Battery</span>
+              <div class="battery-row">
+                <strong id="battery-value">100%</strong>
+                <div
+                  class="battery-meter"
+                  role="progressbar"
+                  aria-label="Drone battery"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="100"
+                >
+                  <span id="battery-fill"></span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </main>

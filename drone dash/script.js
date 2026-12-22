@@ -4,6 +4,11 @@ const titleScreen = document.getElementById("title-screen");
 const startButton = document.getElementById("start-button");
 const hud = document.getElementById("hud");
 const scoreValue = document.getElementById("score-value");
+const ringsValue = document.getElementById("rings-value");
+const timerValue = document.getElementById("timer-value");
+const batteryValue = document.getElementById("battery-value");
+const batteryFill = document.getElementById("battery-fill");
+const batteryMeter = document.querySelector(".battery-meter");
 
 let width = 0;
 let height = 0;
@@ -11,6 +16,7 @@ let pixelRatio = 1;
 let gameStarted = false;
 let elapsedTime = 0;
 let previousTimestamp = 0;
+let missionElapsedTime = 0;
 
 const stars = [];
 const skyline = [];
@@ -18,6 +24,8 @@ const rings = [];
 const collectionBursts = [];
 const activeKeys = new Set();
 let score = 0;
+let collectedRings = 0;
+let batteryPercent = 100;
 let ringsInitialized = false;
 const drone = {
   x: 0,
@@ -379,7 +387,9 @@ function updateRings(deltaTime) {
       ring.active = false;
       ring.respawnTimer = 1.35;
       score += 100;
+      collectedRings += 1;
       scoreValue.textContent = String(score).padStart(4, "0");
+      ringsValue.textContent = String(collectedRings);
       scoreValue.classList.remove("is-bumped");
       void scoreValue.offsetWidth;
       scoreValue.classList.add("is-bumped");
@@ -403,6 +413,27 @@ function updateRings(deltaTime) {
       particle.velocityY *= Math.exp(-deltaTime * 2.4);
     }
   }
+}
+
+function formatMissionTime(seconds) {
+  const totalSeconds = Math.floor(seconds);
+  const minutes = Math.floor(totalSeconds / 60);
+  const remainingSeconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function updateHud(deltaTime) {
+  if (!gameStarted) {
+    return;
+  }
+
+  missionElapsedTime += deltaTime;
+  timerValue.textContent = formatMissionTime(missionElapsedTime);
+  batteryPercent = Math.max(0, 100 - missionElapsedTime * 0.2);
+  const displayedBattery = Math.ceil(batteryPercent);
+  batteryValue.textContent = `${displayedBattery}%`;
+  batteryFill.style.width = `${batteryPercent}%`;
+  batteryMeter.setAttribute("aria-valuenow", String(displayedBattery));
 }
 
 function drawCollectionBursts() {
@@ -647,6 +678,7 @@ function render(timestamp) {
   drawRings();
   updateDrone(deltaTime);
   updateRings(deltaTime);
+  updateHud(deltaTime);
   drawDrone();
   drawCollectionBursts();
 
@@ -702,6 +734,9 @@ window.droneDash = {
       velocityY: drone.velocityY,
       scale: drone.scale,
       score,
+      collectedRings,
+      missionElapsedTime,
+      batteryPercent,
       rings: rings.map((ring) => ({
         x: ring.x,
         y: ring.y,
