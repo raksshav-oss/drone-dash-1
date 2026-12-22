@@ -11,6 +11,11 @@ const batteryFill = document.getElementById("battery-fill");
 const batteryMeter = document.querySelector(".battery-meter");
 const batteryStat = document.querySelector(".battery-stat");
 const batteryWarning = document.getElementById("battery-warning");
+const objectiveValue = document.getElementById("objective-value");
+const levelCompleteScreen = document.getElementById("level-complete-screen");
+const finalScoreValue = document.getElementById("final-score-value");
+const nextLevelButton = document.getElementById("next-level-button");
+const nextLevelStatus = document.getElementById("next-level-status");
 
 let width = 0;
 let height = 0;
@@ -38,6 +43,14 @@ let obstaclesInitialized = false;
 let collisionCount = 0;
 let collisionCooldown = 0;
 let impactFlash = 0;
+let finishUnlocked = false;
+let levelCompleted = false;
+const levelRingTarget = 3;
+const finishPoint = {
+  x: 0,
+  y: 0,
+  radius: 34,
+};
 const drone = {
   x: 0,
   y: 0,
@@ -96,6 +109,7 @@ function resizeCanvas() {
   resizeRings();
   resizeRechargeItems();
   resizeObstacles();
+  resizeFinishPoint();
 }
 
 function createStars() {
@@ -260,6 +274,11 @@ function resizeObstacles() {
   updateObstacles(0);
 }
 
+function resizeFinishPoint() {
+  finishPoint.x = width * 0.88;
+  finishPoint.y = height * 0.72;
+}
+
 function updateObstacles() {
   for (const obstacle of obstacles) {
     const movement =
@@ -409,6 +428,57 @@ function drawGrid() {
     context.lineTo(x, height);
     context.stroke();
   }
+
+  context.restore();
+}
+
+function drawFinishPoint() {
+  const pulse = 1 + Math.sin(elapsedTime * 3.2) * 0.08;
+  const radius = finishPoint.radius * drone.scale * pulse;
+  const isUnlocked = finishUnlocked;
+
+  context.save();
+  context.translate(finishPoint.x, finishPoint.y);
+
+  context.globalAlpha = isUnlocked ? 0.34 : 0.12;
+  context.fillStyle = isUnlocked ? "#5cf2f2" : "#788899";
+  context.shadowColor = isUnlocked ? "#5cf2f2" : "#788899";
+  context.shadowBlur = isUnlocked ? 30 : 12;
+  context.beginPath();
+  context.arc(0, 0, radius + 11, 0, Math.PI * 2);
+  context.fill();
+
+  context.globalAlpha = 1;
+  context.strokeStyle = isUnlocked ? "#5cf2f2" : "rgba(120, 136, 153, 0.65)";
+  context.lineWidth = 4 * drone.scale;
+  context.shadowColor = isUnlocked ? "#5cf2f2" : "#788899";
+  context.shadowBlur = isUnlocked ? 18 : 8;
+  context.beginPath();
+  context.arc(0, 0, radius, 0, Math.PI * 2);
+  context.stroke();
+
+  context.rotate(elapsedTime * 0.45);
+  context.setLineDash([8 * drone.scale, 8 * drone.scale]);
+  context.lineDashOffset = elapsedTime * 14;
+  context.strokeStyle = isUnlocked
+    ? "rgba(255, 255, 255, 0.82)"
+    : "rgba(120, 136, 153, 0.48)";
+  context.lineWidth = 2 * drone.scale;
+  context.beginPath();
+  context.arc(0, 0, radius - 10 * drone.scale, 0, Math.PI * 2);
+  context.stroke();
+  context.setLineDash([]);
+
+  context.rotate(-elapsedTime * 0.45);
+  context.fillStyle = isUnlocked ? "#ffbf47" : "#788899";
+  context.shadowColor = isUnlocked ? "#ffbf47" : "#788899";
+  context.shadowBlur = isUnlocked ? 12 : 5;
+  context.beginPath();
+  context.moveTo(0, -12 * drone.scale);
+  context.lineTo(11 * drone.scale, 7 * drone.scale);
+  context.lineTo(-11 * drone.scale, 7 * drone.scale);
+  context.closePath();
+  context.fill();
 
   context.restore();
 }
@@ -674,7 +744,7 @@ function createCollectionBurst(ring) {
 }
 
 function updateRings(deltaTime) {
-  if (!gameStarted) {
+  if (!gameStarted || levelCompleted) {
     return;
   }
 
@@ -706,7 +776,43 @@ function updateRings(deltaTime) {
       void scoreValue.offsetWidth;
       scoreValue.classList.add("is-bumped");
       createCollectionBurst(ring);
+      updateLevelObjective();
     }
+  }
+}
+
+function updateLevelObjective() {
+  finishUnlocked = collectedRings >= levelRingTarget;
+  objectiveValue.textContent = finishUnlocked
+    ? "Finish unlocked — reach the finish"
+    : `Collect ${levelRingTarget - collectedRings} more ring${levelRingTarget - collectedRings === 1 ? "" : "s"}, then reach finish`;
+}
+
+function completeLevel() {
+  if (levelCompleted) {
+    return;
+  }
+
+  levelCompleted = true;
+  activeKeys.clear();
+  finalScoreValue.textContent = String(score).padStart(4, "0");
+  levelCompleteScreen.classList.add("is-visible");
+  levelCompleteScreen.setAttribute("aria-hidden", "false");
+  objectiveValue.textContent = "Level 1 complete";
+  nextLevelStatus.textContent = "";
+}
+
+function updateLevelProgress() {
+  if (!gameStarted || levelCompleted || !finishUnlocked) {
+    return;
+  }
+
+  const distance = Math.hypot(
+    drone.x - finishPoint.x,
+    drone.y - finishPoint.y,
+  );
+  if (distance <= finishPoint.radius + 34 * drone.scale) {
+    completeLevel();
   }
 }
 
@@ -738,7 +844,7 @@ function createBatteryBurst(item) {
 }
 
 function updateRechargeItems(deltaTime) {
-    if (!gameStarted) {
+    if (!gameStarted || levelCompleted) {
       return;
     }
 
@@ -799,7 +905,7 @@ function formatMissionTime(seconds) {
 }
 
 function updateHud(deltaTime) {
-  if (!gameStarted) {
+  if (!gameStarted || levelCompleted) {
     return;
   }
 
@@ -887,7 +993,7 @@ function clampDronePosition() {
 }
 
 function updateDrone(deltaTime) {
-  if (!gameStarted) {
+  if (!gameStarted || levelCompleted) {
     return;
   }
 
@@ -974,7 +1080,7 @@ function updateImpactEffects(deltaTime) {
 }
 
 function resolveDroneObstacleCollisions() {
-  if (!gameStarted) {
+  if (!gameStarted || levelCompleted) {
     return;
   }
 
@@ -1237,6 +1343,7 @@ function render(timestamp) {
   drawClouds();
   drawSkyline();
   drawGrid();
+  drawFinishPoint();
   drawRings();
   drawRechargeItems();
   drawObstacles();
@@ -1245,6 +1352,7 @@ function render(timestamp) {
   updateRings(deltaTime);
   updateRechargeItems(deltaTime);
   updateCollectionBursts(deltaTime);
+  updateLevelProgress();
   updateHud(deltaTime);
   updateImpactEffects(deltaTime);
   drawDrone();
@@ -1267,6 +1375,10 @@ function startGame() {
 }
 
 startButton.addEventListener("click", startGame);
+
+nextLevelButton.addEventListener("click", () => {
+  nextLevelStatus.textContent = "Level 2 will be available in Phase 8.";
+});
 
 window.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !gameStarted) {
@@ -1307,6 +1419,9 @@ window.droneDash = {
       missionElapsedTime,
       batteryPercent,
       rechargeCount,
+      finishUnlocked,
+      levelCompleted,
+      levelRingTarget,
       collisionCount,
       impactFlash,
       rings: rings.map((ring) => ({
@@ -1314,6 +1429,11 @@ window.droneDash = {
         y: ring.y,
         active: ring.active,
       })),
+      finishPoint: {
+        x: finishPoint.x,
+        y: finishPoint.y,
+        radius: finishPoint.radius,
+      },
       rechargeItems: rechargeItems.map((item) => ({
         x: item.x,
         y: item.y,

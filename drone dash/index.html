@@ -31,6 +31,11 @@
             <span>Mission Live</span>
           </div>
 
+          <div class="level-objective">
+            <span>Level 1 Objective</span>
+            <strong id="objective-value">Collect 3 rings, then reach finish</strong>
+          </div>
+
           <div class="hud-stats">
             <div class="hud-stat score-stat">
               <span>Score</span>
@@ -77,6 +82,25 @@
           <small>Find a recharge pack</small>
         </div>
       </div>
+
+      <section
+        id="level-complete-screen"
+        class="level-complete-screen"
+        aria-labelledby="level-complete-title"
+        aria-hidden="true"
+      >
+        <div class="level-complete-card">
+          <p class="completion-eyebrow">Level 1</p>
+          <h2 id="level-complete-title">Mission Complete</h2>
+          <p class="completion-message">Every ring collected. Finish reached.</p>
+          <div class="final-score">
+            <span>Final Score</span>
+            <strong id="final-score-value">0000</strong>
+          </div>
+          <button id="next-level-button" type="button">Next Level</button>
+          <p id="next-level-status" class="next-level-status" aria-live="polite"></p>
+        </div>
+      </section>
     </main>
 
     <script src="script.js"></script>
