@@ -13,6 +13,28 @@ let previousTimestamp = 0;
 
 const stars = [];
 const skyline = [];
+const activeKeys = new Set();
+const drone = {
+  x: 0,
+  y: 0,
+  velocityX: 0,
+  velocityY: 0,
+  tilt: 0,
+  rotorPhase: 0,
+  scale: 1,
+  initialized: false,
+};
+
+const movementKeys = new Set([
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "KeyA",
+  "KeyD",
+  "KeyW",
+  "KeyS",
+]);
 
 function randomBetween(minimum, maximum) {
   return minimum + Math.random() * (maximum - minimum);
@@ -20,6 +42,8 @@ function randomBetween(minimum, maximum) {
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
+  const previousWidth = width;
+  const previousHeight = height;
   pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   width = bounds.width;
   height = bounds.height;
@@ -30,6 +54,21 @@ function resizeCanvas() {
 
   createStars();
   createSkyline();
+
+  if (!drone.initialized) {
+    drone.x = width * 0.5;
+    drone.y = height * 0.52;
+    drone.initialized = true;
+  } else if (previousWidth > 0 && previousHeight > 0) {
+    drone.x = (drone.x / previousWidth) * width;
+    drone.y = (drone.y / previousHeight) * height;
+  }
+
+  drone.scale = Math.max(
+    0.72,
+    Math.min(1.05, Math.min(width / 900, height / 700)),
+  );
+  clampDronePosition();
 }
 
 function createStars() {
@@ -196,6 +235,194 @@ function drawGrid() {
   context.restore();
 }
 
+function getMovementInput() {
+  const left = activeKeys.has("ArrowLeft") || activeKeys.has("KeyA");
+  const right = activeKeys.has("ArrowRight") || activeKeys.has("KeyD");
+  const up = activeKeys.has("ArrowUp") || activeKeys.has("KeyW");
+  const down = activeKeys.has("ArrowDown") || activeKeys.has("KeyS");
+
+  let x = Number(right) - Number(left);
+  let y = Number(down) - Number(up);
+
+  if (x !== 0 && y !== 0) {
+    const diagonalScale = 1 / Math.sqrt(2);
+    x *= diagonalScale;
+    y *= diagonalScale;
+  }
+
+  return { x, y };
+}
+
+function clampDronePosition() {
+  const marginX = 58 * drone.scale;
+  const marginY = 38 * drone.scale;
+  drone.x = Math.max(marginX, Math.min(width - marginX, drone.x));
+  drone.y = Math.max(marginY, Math.min(height - marginY, drone.y));
+}
+
+function updateDrone(deltaTime) {
+  if (!gameStarted) {
+    return;
+  }
+
+  const input = getMovementInput();
+  const maximumSpeed = 430;
+  const targetVelocityX = input.x * maximumSpeed;
+  const targetVelocityY = input.y * maximumSpeed;
+  const hasInput = input.x !== 0 || input.y !== 0;
+  const response = 1 - Math.exp(-deltaTime * (hasInput ? 5.8 : 8));
+
+  if (hasInput) {
+    drone.velocityX +=
+      (targetVelocityX - drone.velocityX) * response;
+    drone.velocityY +=
+      (targetVelocityY - drone.velocityY) * response;
+  } else {
+    drone.velocityX *= Math.exp(-deltaTime * 8);
+    drone.velocityY *= Math.exp(-deltaTime * 8);
+  }
+
+  drone.x += drone.velocityX * deltaTime;
+  drone.y += drone.velocityY * deltaTime;
+  clampDronePosition();
+
+  if (drone.x <= 58 * drone.scale || drone.x >= width - 58 * drone.scale) {
+    drone.velocityX = 0;
+  }
+  if (drone.y <= 38 * drone.scale || drone.y >= height - 38 * drone.scale) {
+    drone.velocityY = 0;
+  }
+
+  const targetTilt =
+    (drone.velocityX / maximumSpeed) * 0.16 -
+    (drone.velocityY / maximumSpeed) * 0.035;
+  drone.tilt += (targetTilt - drone.tilt) * response;
+  drone.rotorPhase += deltaTime * (26 + Math.abs(drone.velocityX) * 0.035);
+}
+
+function drawDrone() {
+  const hoverOffset = Math.sin(elapsedTime * 3.2) * 3;
+  const rotorGlow = 0.55 + Math.sin(drone.rotorPhase * 0.7) * 0.18;
+
+  context.save();
+  context.translate(drone.x, drone.y + hoverOffset);
+  context.rotate(drone.tilt);
+  context.scale(drone.scale, drone.scale);
+
+  context.save();
+  context.globalAlpha = 0.26;
+  context.fillStyle = "#5cf2f2";
+  context.shadowColor = "#5cf2f2";
+  context.shadowBlur = 25;
+  context.beginPath();
+  context.ellipse(0, 20, 58, 13, 0, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+
+  context.strokeStyle = "#25344a";
+  context.lineWidth = 7;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(-22, -7);
+  context.lineTo(-46, -18);
+  context.moveTo(22, -7);
+  context.lineTo(46, -18);
+  context.moveTo(-20, 8);
+  context.lineTo(-43, 20);
+  context.moveTo(20, 8);
+  context.lineTo(43, 20);
+  context.stroke();
+
+  context.strokeStyle = "#75dce9";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(-22, -7);
+  context.lineTo(-46, -18);
+  context.moveTo(22, -7);
+  context.lineTo(46, -18);
+  context.moveTo(-20, 8);
+  context.lineTo(-43, 20);
+  context.moveTo(20, 8);
+  context.lineTo(43, 20);
+  context.stroke();
+
+  const rotorPositions = [
+    [-48, -20],
+    [48, -20],
+    [-45, 22],
+    [45, 22],
+  ];
+
+  context.save();
+  context.strokeStyle = "rgba(92, 242, 242, 0.78)";
+  context.lineWidth = 2;
+  context.shadowColor = "#5cf2f2";
+  context.shadowBlur = 13 * rotorGlow;
+
+  for (const [rotorX, rotorY] of rotorPositions) {
+    context.save();
+    context.translate(rotorX, rotorY);
+    context.rotate(drone.rotorPhase);
+    context.beginPath();
+    context.moveTo(-20, 0);
+    context.lineTo(20, 0);
+    context.stroke();
+    context.restore();
+
+    context.fillStyle = "#5cf2f2";
+    context.beginPath();
+    context.arc(rotorX, rotorY, 4, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
+
+  const bodyGradient = context.createLinearGradient(-35, -20, 35, 24);
+  bodyGradient.addColorStop(0, "#d8f4f7");
+  bodyGradient.addColorStop(0.38, "#79bac6");
+  bodyGradient.addColorStop(1, "#1b3549");
+  context.fillStyle = bodyGradient;
+  context.shadowColor = "rgba(92, 242, 242, 0.45)";
+  context.shadowBlur = 18;
+  context.beginPath();
+  context.moveTo(-30, -11);
+  context.quadraticCurveTo(-22, -24, -5, -23);
+  context.lineTo(20, -17);
+  context.quadraticCurveTo(34, -10, 31, 8);
+  context.quadraticCurveTo(22, 23, 2, 22);
+  context.lineTo(-19, 17);
+  context.quadraticCurveTo(-35, 10, -30, -11);
+  context.closePath();
+  context.fill();
+
+  context.shadowBlur = 0;
+  context.fillStyle = "#091929";
+  context.beginPath();
+  context.moveTo(-17, -10);
+  context.quadraticCurveTo(-7, -20, 11, -14);
+  context.quadraticCurveTo(23, -8, 19, 5);
+  context.quadraticCurveTo(10, 14, -6, 12);
+  context.quadraticCurveTo(-21, 8, -17, -10);
+  context.closePath();
+  context.fill();
+
+  const cameraGradient = context.createRadialGradient(-5, -3, 1, -5, -3, 12);
+  cameraGradient.addColorStop(0, "#c7ffff");
+  cameraGradient.addColorStop(0.25, "#5cf2f2");
+  cameraGradient.addColorStop(1, "#0d778c");
+  context.fillStyle = cameraGradient;
+  context.beginPath();
+  context.arc(-5, -2, 8, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#ffbf47";
+  context.shadowColor = "#ffbf47";
+  context.shadowBlur = 10;
+  context.fillRect(-24, 7, 7, 3);
+  context.fillRect(17, 7, 7, 3);
+
+  context.restore();
+}
+
 function render(timestamp) {
   const deltaTime = previousTimestamp
     ? Math.min((timestamp - previousTimestamp) / 1000, 0.05)
@@ -208,6 +435,8 @@ function render(timestamp) {
   drawClouds();
   drawSkyline();
   drawGrid();
+  updateDrone(deltaTime);
+  drawDrone();
 
   window.requestAnimationFrame(render);
 }
@@ -231,9 +460,35 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
     startGame();
   }
+
+  if (movementKeys.has(event.code)) {
+    event.preventDefault();
+    activeKeys.add(event.code);
+  }
 });
+
+window.addEventListener("keyup", (event) => {
+  if (movementKeys.has(event.code)) {
+    event.preventDefault();
+    activeKeys.delete(event.code);
+  }
+});
+
+window.addEventListener("blur", () => activeKeys.clear());
 
 window.addEventListener("resize", resizeCanvas);
 
 resizeCanvas();
 window.requestAnimationFrame(render);
+
+window.droneDash = {
+  getState() {
+    return {
+      x: drone.x,
+      y: drone.y,
+      velocityX: drone.velocityX,
+      velocityY: drone.velocityY,
+      scale: drone.scale,
+    };
+  },
+};
