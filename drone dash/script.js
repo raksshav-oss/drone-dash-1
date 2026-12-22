@@ -12,7 +12,10 @@ const batteryMeter = document.querySelector(".battery-meter");
 const batteryStat = document.querySelector(".battery-stat");
 const batteryWarning = document.getElementById("battery-warning");
 const objectiveValue = document.getElementById("objective-value");
+const objectiveLevelLabel = document.getElementById("objective-level-label");
 const levelCompleteScreen = document.getElementById("level-complete-screen");
+const completionLevelLabel = document.getElementById("completion-level-label");
+const completionMessage = document.getElementById("completion-message");
 const finalScoreValue = document.getElementById("final-score-value");
 const nextLevelButton = document.getElementById("next-level-button");
 const nextLevelStatus = document.getElementById("next-level-status");
@@ -45,11 +48,97 @@ let collisionCooldown = 0;
 let impactFlash = 0;
 let finishUnlocked = false;
 let levelCompleted = false;
-const levelRingTarget = 3;
+let currentLevel = 1;
+let levelRingTarget = 3;
 const finishPoint = {
   x: 0,
   y: 0,
   radius: 34,
+};
+
+const levelConfigs = {
+  1: {
+    ringTarget: 3,
+    finishRatio: { x: 0.88, y: 0.72 },
+    ringPositions: null,
+    obstacles: null,
+  },
+  2: {
+    ringTarget: 5,
+    finishRatio: { x: 0.89, y: 0.19 },
+    ringPositions: [
+      { x: 0.16, y: 0.22 },
+      { x: 0.39, y: 0.32 },
+      { x: 0.62, y: 0.19 },
+      { x: 0.77, y: 0.52 },
+      { x: 0.48, y: 0.72 },
+    ],
+    obstacles: [
+      {
+        type: "wall",
+        xRatio: 0.27,
+        yRatio: 0.14,
+        widthRatio: 0.025,
+        heightRatio: 0.35,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "wall",
+        xRatio: 0.53,
+        yRatio: 0.52,
+        widthRatio: 0.17,
+        heightRatio: 0.026,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "wall",
+        xRatio: 0.69,
+        yRatio: 0.28,
+        widthRatio: 0.025,
+        heightRatio: 0.28,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.42,
+        yRatio: 0.43,
+        widthRatio: 0.022,
+        heightRatio: 0.22,
+        axis: "y",
+        travelRatio: 0.17,
+        speed: 1.25,
+        phase: 0.25,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.79,
+        yRatio: 0.69,
+        widthRatio: 0.17,
+        heightRatio: 0.022,
+        axis: "x",
+        travelRatio: 0.14,
+        speed: 1.1,
+        phase: 1.7,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.18,
+        yRatio: 0.78,
+        widthRatio: 0.19,
+        heightRatio: 0.022,
+        axis: "x",
+        travelRatio: 0.11,
+        speed: 1.35,
+        phase: 2.4,
+      },
+    ],
+  },
 };
 const drone = {
   x: 0,
@@ -162,6 +251,28 @@ function createRings() {
   ringsInitialized = true;
 }
 
+function configureLevelRings() {
+  const config = levelConfigs[currentLevel];
+  rings.length = 0;
+
+  if (config.ringPositions) {
+    for (const position of config.ringPositions) {
+      rings.push({
+        x: width * position.x,
+        y: height * position.y,
+        radius: 52,
+        phase: randomBetween(0, Math.PI * 2),
+        active: true,
+        respawnTimer: 0,
+      });
+    }
+  } else {
+    createRings();
+  }
+
+  ringsInitialized = true;
+}
+
 function resizeRings() {
   if (!ringsInitialized) {
     createRings();
@@ -267,6 +378,19 @@ function createObstacles() {
   obstaclesInitialized = true;
 }
 
+function configureLevelObstacles() {
+  obstacles.length = 0;
+  const obstacleConfigs = levelConfigs[currentLevel].obstacles;
+
+  if (obstacleConfigs) {
+    obstacles.push(...obstacleConfigs.map((obstacle) => ({ ...obstacle })));
+  } else {
+    createObstacles();
+  }
+
+  obstaclesInitialized = true;
+}
+
 function resizeObstacles() {
   if (!obstaclesInitialized) {
     createObstacles();
@@ -275,8 +399,9 @@ function resizeObstacles() {
 }
 
 function resizeFinishPoint() {
-  finishPoint.x = width * 0.88;
-  finishPoint.y = height * 0.72;
+  const finishRatio = levelConfigs[currentLevel].finishRatio;
+  finishPoint.x = width * finishRatio.x;
+  finishPoint.y = height * finishRatio.y;
 }
 
 function updateObstacles() {
@@ -302,10 +427,17 @@ function updateObstacles() {
 
 function drawSky() {
   const gradient = context.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, "#03050d");
-  gradient.addColorStop(0.48, "#0c1631");
-  gradient.addColorStop(0.72, "#182346");
-  gradient.addColorStop(1, "#080c18");
+  if (currentLevel === 2) {
+    gradient.addColorStop(0, "#13041a");
+    gradient.addColorStop(0.48, "#33102f");
+    gradient.addColorStop(0.72, "#602235");
+    gradient.addColorStop(1, "#150912");
+  } else {
+    gradient.addColorStop(0, "#03050d");
+    gradient.addColorStop(0.48, "#0c1631");
+    gradient.addColorStop(0.72, "#182346");
+    gradient.addColorStop(1, "#080c18");
+  }
   context.fillStyle = gradient;
   context.fillRect(0, 0, width, height);
 
@@ -317,8 +449,18 @@ function drawSky() {
     height * 0.45,
     width * 0.5,
   );
-  glow.addColorStop(0, "rgba(67, 124, 174, 0.18)");
-  glow.addColorStop(0.48, "rgba(38, 72, 122, 0.08)");
+  glow.addColorStop(
+    0,
+    currentLevel === 2
+      ? "rgba(255, 111, 71, 0.22)"
+      : "rgba(67, 124, 174, 0.18)",
+  );
+  glow.addColorStop(
+    0.48,
+    currentLevel === 2
+      ? "rgba(178, 55, 78, 0.1)"
+      : "rgba(38, 72, 122, 0.08)",
+  );
   glow.addColorStop(1, "rgba(0, 0, 0, 0)");
   context.fillStyle = glow;
   context.fillRect(0, 0, width, height);
@@ -346,7 +488,7 @@ function drawClouds() {
 
   context.save();
   context.globalAlpha = 0.055;
-  context.fillStyle = "#89d8ff";
+  context.fillStyle = currentLevel === 2 ? "#ff8b78" : "#89d8ff";
 
   for (let index = -1; index < 4; index += 1) {
     const x = index * (width / 3 + 180) - cloudOffset;
@@ -364,7 +506,7 @@ function drawSkyline() {
   const baseY = height * 0.84;
   const drift = (elapsedTime * (gameStarted ? 12 : 2)) % 180;
 
-  context.fillStyle = "#080d1a";
+  context.fillStyle = currentLevel === 2 ? "#1b0918" : "#080d1a";
   context.beginPath();
   context.moveTo(0, height);
 
@@ -387,7 +529,10 @@ function drawSkyline() {
   context.fill();
 
   context.save();
-  context.fillStyle = "rgba(92, 242, 242, 0.34)";
+  context.fillStyle =
+    currentLevel === 2
+      ? "rgba(255, 191, 71, 0.38)"
+      : "rgba(92, 242, 242, 0.34)";
   for (const building of skyline) {
     const x = building.x - drift;
     const top = baseY - building.height;
@@ -401,8 +546,18 @@ function drawSkyline() {
 
   const horizon = context.createLinearGradient(0, baseY - 80, 0, height);
   horizon.addColorStop(0, "rgba(92, 242, 242, 0)");
-  horizon.addColorStop(0.55, "rgba(92, 242, 242, 0.09)");
-  horizon.addColorStop(1, "rgba(92, 242, 242, 0.18)");
+  horizon.addColorStop(
+    0.55,
+    currentLevel === 2
+      ? "rgba(255, 111, 71, 0.12)"
+      : "rgba(92, 242, 242, 0.09)",
+  );
+  horizon.addColorStop(
+    1,
+    currentLevel === 2
+      ? "rgba(255, 111, 71, 0.22)"
+      : "rgba(92, 242, 242, 0.18)",
+  );
   context.fillStyle = horizon;
   context.fillRect(0, baseY - 80, width, height - baseY + 80);
 }
@@ -412,7 +567,10 @@ function drawGrid() {
   const gridOffset = (elapsedTime * (gameStarted ? 44 : 7)) % 45;
 
   context.save();
-  context.strokeStyle = "rgba(92, 242, 242, 0.11)";
+  context.strokeStyle =
+    currentLevel === 2
+      ? "rgba(255, 111, 71, 0.14)"
+      : "rgba(92, 242, 242, 0.11)";
   context.lineWidth = 1;
 
   for (let y = horizon + gridOffset; y < height; y += 45) {
@@ -783,9 +941,68 @@ function updateRings(deltaTime) {
 
 function updateLevelObjective() {
   finishUnlocked = collectedRings >= levelRingTarget;
+  objectiveLevelLabel.textContent = `Level ${currentLevel} Objective`;
   objectiveValue.textContent = finishUnlocked
     ? "Finish unlocked — reach the finish"
     : `Collect ${levelRingTarget - collectedRings} more ring${levelRingTarget - collectedRings === 1 ? "" : "s"}, then reach finish`;
+}
+
+function resetRechargeItems() {
+  for (const item of rechargeItems) {
+    item.active = true;
+    item.respawnTimer = 0;
+  }
+}
+
+function startLevel(level, preserveScore = false) {
+  if (!levelConfigs[level]) {
+    return;
+  }
+
+  currentLevel = level;
+  levelRingTarget = levelConfigs[level].ringTarget;
+  levelCompleted = false;
+  finishUnlocked = false;
+  collectedRings = 0;
+  rechargeCount = 0;
+  collisionCount = 0;
+  collisionCooldown = 0;
+  impactFlash = 0;
+  missionElapsedTime = 0;
+  batteryPercent = 100;
+  activeKeys.clear();
+
+  if (!preserveScore) {
+    score = 0;
+  }
+
+  configureLevelRings();
+  configureLevelObstacles();
+  resetRechargeItems();
+  resizeFinishPoint();
+  drone.x = width * 0.5;
+  drone.y = height * 0.52;
+  drone.velocityX = 0;
+  drone.velocityY = 0;
+  clampDronePosition();
+
+  scoreValue.textContent = String(score).padStart(4, "0");
+  ringsValue.textContent = "0";
+  timerValue.textContent = "00:00";
+  batteryValue.textContent = "100%";
+  batteryFill.style.width = "100%";
+  batteryMeter.setAttribute("aria-valuenow", "100");
+  batteryStat.classList.remove("is-low");
+  batteryWarning.classList.remove("is-visible");
+  batteryWarning.setAttribute("aria-hidden", "true");
+  levelCompleteScreen.classList.remove("is-visible");
+  levelCompleteScreen.setAttribute("aria-hidden", "true");
+  nextLevelStatus.textContent = "";
+  objectiveLevelLabel.textContent = `Level ${currentLevel} Objective`;
+  objectiveValue.textContent =
+    currentLevel === 2
+      ? "Collect 5 rings, then reach finish"
+      : "Collect 3 rings, then reach finish";
 }
 
 function completeLevel() {
@@ -796,9 +1013,14 @@ function completeLevel() {
   levelCompleted = true;
   activeKeys.clear();
   finalScoreValue.textContent = String(score).padStart(4, "0");
+  completionLevelLabel.textContent = `Level ${currentLevel}`;
+  completionMessage.textContent =
+    currentLevel === 2
+      ? "The storm route is clear. Finish reached."
+      : "Every ring collected. Finish reached.";
   levelCompleteScreen.classList.add("is-visible");
   levelCompleteScreen.setAttribute("aria-hidden", "false");
-  objectiveValue.textContent = "Level 1 complete";
+  objectiveValue.textContent = `Level ${currentLevel} complete`;
   nextLevelStatus.textContent = "";
 }
 
@@ -1377,7 +1599,12 @@ function startGame() {
 startButton.addEventListener("click", startGame);
 
 nextLevelButton.addEventListener("click", () => {
-  nextLevelStatus.textContent = "Level 2 will be available in Phase 8.";
+  if (currentLevel === 1) {
+    startLevel(2, true);
+    return;
+  }
+
+  nextLevelStatus.textContent = "Level 3 will be available in Phase 9.";
 });
 
 window.addEventListener("keydown", (event) => {
@@ -1422,6 +1649,7 @@ window.droneDash = {
       finishUnlocked,
       levelCompleted,
       levelRingTarget,
+      currentLevel,
       collisionCount,
       impactFlash,
       rings: rings.map((ring) => ({
@@ -1456,5 +1684,8 @@ window.droneDash = {
     drone.y = Math.max(0, Math.min(height, Number(y) || 0));
     drone.velocityX = 0;
     drone.velocityY = 0;
+  },
+  loadLevel(level) {
+    startLevel(level, false);
   },
 };
