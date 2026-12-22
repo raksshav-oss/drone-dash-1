@@ -13,6 +13,7 @@ const batteryStat = document.querySelector(".battery-stat");
 const batteryWarning = document.getElementById("battery-warning");
 const objectiveValue = document.getElementById("objective-value");
 const objectiveLevelLabel = document.getElementById("objective-level-label");
+const bonusValue = document.getElementById("bonus-value");
 const levelCompleteScreen = document.getElementById("level-complete-screen");
 const completionLevelLabel = document.getElementById("completion-level-label");
 const completionMessage = document.getElementById("completion-message");
@@ -48,6 +49,7 @@ let collisionCooldown = 0;
 let impactFlash = 0;
 let finishUnlocked = false;
 let levelCompleted = false;
+let allRingsBonusAwarded = false;
 let currentLevel = 1;
 let levelRingTarget = 3;
 const finishPoint = {
@@ -67,11 +69,11 @@ const levelConfigs = {
     ringTarget: 5,
     finishRatio: { x: 0.89, y: 0.19 },
     ringPositions: [
-      { x: 0.16, y: 0.22 },
-      { x: 0.39, y: 0.32 },
-      { x: 0.62, y: 0.19 },
-      { x: 0.77, y: 0.52 },
-      { x: 0.48, y: 0.72 },
+      { x: 0.12, y: 0.22 },
+      { x: 0.34, y: 0.48 },
+      { x: 0.57, y: 0.17 },
+      { x: 0.78, y: 0.68 },
+      { x: 0.88, y: 0.38 },
     ],
     obstacles: [
       {
@@ -278,7 +280,7 @@ function configureLevelRings() {
   rings.length = 0;
 
   if (config.ringPositions) {
-    for (const position of config.ringPositions) {
+    for (const [index, position] of config.ringPositions.entries()) {
       rings.push({
         x: width * position.x,
         y: height * position.y,
@@ -286,6 +288,7 @@ function configureLevelRings() {
         phase: randomBetween(0, Math.PI * 2),
         active: true,
         respawnTimer: 0,
+        challengeIndex: index,
       });
     }
   } else {
@@ -612,6 +615,39 @@ function drawGrid() {
     context.stroke();
   }
 
+  context.restore();
+}
+
+function drawRingChallengePath() {
+  if (currentLevel !== 2 || rings.length < 2) {
+    return;
+  }
+
+  const orderedRings = [...rings].sort(
+    (first, second) =>
+      (first.challengeIndex ?? 0) - (second.challengeIndex ?? 0),
+  );
+
+  context.save();
+  context.strokeStyle = "rgba(255, 191, 71, 0.22)";
+  context.lineWidth = 1.5;
+  context.setLineDash([5, 9]);
+  context.lineDashOffset = elapsedTime * 10;
+  context.shadowColor = "#ffbf47";
+  context.shadowBlur = 7;
+  context.beginPath();
+
+  for (let index = 0; index < orderedRings.length; index += 1) {
+    const ring = orderedRings[index];
+    if (index === 0) {
+      context.moveTo(ring.x, ring.y);
+    } else {
+      context.lineTo(ring.x, ring.y);
+    }
+  }
+
+  context.stroke();
+  context.setLineDash([]);
   context.restore();
 }
 
@@ -981,6 +1017,17 @@ function updateRings(deltaTime) {
       void scoreValue.offsetWidth;
       scoreValue.classList.add("is-bumped");
       createCollectionBurst(ring);
+      if (
+        currentLevel === 2 &&
+        collectedRings >= levelRingTarget &&
+        !allRingsBonusAwarded
+      ) {
+        allRingsBonusAwarded = true;
+        score += 500;
+        scoreValue.textContent = String(score).padStart(4, "0");
+        bonusValue.textContent = "Bonus +500 earned";
+        bonusValue.classList.add("is-earned");
+      }
       updateLevelObjective();
     }
   }
@@ -989,6 +1036,14 @@ function updateRings(deltaTime) {
 function updateLevelObjective() {
   finishUnlocked = collectedRings >= levelRingTarget;
   objectiveLevelLabel.textContent = `Level ${currentLevel} Objective`;
+  bonusValue.classList.toggle(
+    "is-visible",
+    currentLevel === 2 && !allRingsBonusAwarded,
+  );
+  bonusValue.classList.toggle("is-earned", allRingsBonusAwarded);
+  bonusValue.textContent = allRingsBonusAwarded
+    ? "Bonus +500 earned"
+    : "Bonus +500";
   objectiveValue.textContent = finishUnlocked
     ? "Finish unlocked — reach the finish"
     : `Collect ${levelRingTarget - collectedRings} more ring${levelRingTarget - collectedRings === 1 ? "" : "s"}, then reach finish`;
@@ -1010,6 +1065,7 @@ function startLevel(level, preserveScore = false) {
   levelRingTarget = levelConfigs[level].ringTarget;
   levelCompleted = false;
   finishUnlocked = false;
+  allRingsBonusAwarded = false;
   collectedRings = 0;
   rechargeCount = 0;
   collisionCount = 0;
@@ -1046,6 +1102,9 @@ function startLevel(level, preserveScore = false) {
   levelCompleteScreen.setAttribute("aria-hidden", "true");
   nextLevelStatus.textContent = "";
   objectiveLevelLabel.textContent = `Level ${currentLevel} Objective`;
+  bonusValue.classList.toggle("is-visible", currentLevel === 2);
+  bonusValue.classList.toggle("is-earned", false);
+  bonusValue.textContent = "Bonus +500";
   objectiveValue.textContent =
     currentLevel === 2
       ? "Collect 5 rings, then reach finish"
@@ -1617,6 +1676,7 @@ function render(timestamp) {
   drawClouds();
   drawSkyline();
   drawGrid();
+  drawRingChallengePath();
   drawFinishPoint();
   drawRings();
   drawRechargeItems();
@@ -1656,7 +1716,7 @@ nextLevelButton.addEventListener("click", () => {
     return;
   }
 
-  nextLevelStatus.textContent = "Level 3 will be available in Phase 10.";
+  nextLevelStatus.textContent = "Level 3 will be available in Phase 11.";
 });
 
 window.addEventListener("keydown", (event) => {
@@ -1702,6 +1762,7 @@ window.droneDash = {
       levelCompleted,
       levelRingTarget,
       currentLevel,
+      allRingsBonusAwarded,
       collisionCount,
       impactFlash,
       rings: rings.map((ring) => ({

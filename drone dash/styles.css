@@ -228,6 +228,29 @@ h1 span {
   text-align: right;
 }
 
+.level-objective .bonus-value {
+  display: none;
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 191, 71, 0.25);
+  border-radius: 99px;
+  color: #ffbf47;
+  background: rgba(255, 191, 71, 0.08);
+  font-size: 0.54rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.level-objective .bonus-value.is-visible {
+  display: inline-block;
+}
+
+.level-objective .bonus-value.is-earned {
+  color: #05121b;
+  background: #ffbf47;
+  box-shadow: 0 0 14px rgba(255, 191, 71, 0.38);
+}
+
 .hud-status-dot {
   width: 7px;
   height: 7px;
