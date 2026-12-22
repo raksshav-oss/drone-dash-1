@@ -265,6 +265,10 @@ h1 span {
   font-size: 0.86rem;
 }
 
+.battery-row strong.is-bumped {
+  animation: battery-bump 280ms ease;
+}
+
 .battery-meter {
   width: 34px;
   height: 7px;
@@ -283,9 +287,99 @@ h1 span {
   transition: width 300ms ease;
 }
 
+.battery-stat.is-low strong,
+.battery-stat.is-low .battery-meter {
+  color: #ff6f47;
+  border-color: rgba(255, 111, 71, 0.62);
+}
+
+.battery-stat.is-low .battery-meter span {
+  background: linear-gradient(90deg, #ff6f47, #ffbf47);
+  box-shadow: 0 0 10px rgba(255, 111, 71, 0.72);
+}
+
+.battery-warning {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid rgba(255, 111, 71, 0.58);
+  border-radius: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  background:
+    linear-gradient(135deg, rgba(255, 111, 71, 0.16), transparent),
+    rgba(20, 7, 7, 0.88);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.38),
+    0 0 22px rgba(255, 111, 71, 0.18);
+  backdrop-filter: blur(8px);
+  transition:
+    opacity 240ms ease,
+    visibility 240ms ease,
+    transform 240ms ease;
+}
+
+.battery-warning.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.battery-warning > span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgba(255, 191, 71, 0.72);
+  border-radius: 50%;
+  color: #ffbf47;
+  background: rgba(255, 111, 71, 0.14);
+  font-size: 0.9rem;
+  font-weight: 900;
+  box-shadow: 0 0 14px rgba(255, 111, 71, 0.34);
+}
+
+.battery-warning strong,
+.battery-warning small {
+  display: block;
+  text-transform: uppercase;
+}
+
+.battery-warning strong {
+  color: #ffbf47;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+}
+
+.battery-warning small {
+  margin-top: 3px;
+  color: rgba(237, 247, 255, 0.54);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+}
+
 @keyframes score-bump {
   0% {
     transform: scale(1);
+  }
+
+  @keyframes battery-bump {
+    0% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(1.32);
+      text-shadow: 0 0 16px rgba(92, 242, 242, 0.82);
+    }
+    100% {
+      transform: scale(1);
+    }
   }
   45% {
     transform: scale(1.38);
@@ -349,6 +443,11 @@ h1 span {
 
   .hud-stat {
     padding: 7px 8px;
+  }
+
+  .battery-warning {
+    right: 12px;
+    bottom: 12px;
   }
 }
 

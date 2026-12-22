@@ -9,6 +9,8 @@ const timerValue = document.getElementById("timer-value");
 const batteryValue = document.getElementById("battery-value");
 const batteryFill = document.getElementById("battery-fill");
 const batteryMeter = document.querySelector(".battery-meter");
+const batteryStat = document.querySelector(".battery-stat");
+const batteryWarning = document.getElementById("battery-warning");
 
 let width = 0;
 let height = 0;
@@ -21,6 +23,7 @@ let missionElapsedTime = 0;
 const stars = [];
 const skyline = [];
 const rings = [];
+const rechargeItems = [];
 const collectionBursts = [];
 const obstacles = [];
 const impactBursts = [];
@@ -29,6 +32,8 @@ let score = 0;
 let collectedRings = 0;
 let batteryPercent = 100;
 let ringsInitialized = false;
+let rechargeItemsInitialized = false;
+let rechargeCount = 0;
 let obstaclesInitialized = false;
 let collisionCount = 0;
 let collisionCooldown = 0;
@@ -89,6 +94,7 @@ function resizeCanvas() {
   );
   clampDronePosition();
   resizeRings();
+  resizeRechargeItems();
   resizeObstacles();
 }
 
@@ -158,6 +164,44 @@ function resizeRings() {
 
   rings._previousWidth = width;
   rings._previousHeight = height;
+}
+
+function createRechargeItems() {
+  rechargeItems.push(
+    {
+      xRatio: 0.18,
+      yRatio: 0.68,
+      phase: 0.2,
+      active: true,
+      respawnTimer: 0,
+    },
+    {
+      xRatio: 0.78,
+      yRatio: 0.22,
+      phase: 1.8,
+      active: true,
+      respawnTimer: 0,
+    },
+    {
+      xRatio: 0.82,
+      yRatio: 0.76,
+      phase: 3.1,
+      active: true,
+      respawnTimer: 0,
+    },
+  );
+  rechargeItemsInitialized = true;
+}
+
+function resizeRechargeItems() {
+  if (!rechargeItemsInitialized) {
+    createRechargeItems();
+  }
+
+  for (const item of rechargeItems) {
+    item.x = width * item.xRatio;
+    item.y = height * item.yRatio;
+  }
 }
 
 function createObstacles() {
@@ -367,6 +411,71 @@ function drawGrid() {
   }
 
   context.restore();
+}
+
+function drawRechargeItems() {
+  for (const item of rechargeItems) {
+    if (!item.active) {
+      continue;
+    }
+
+    const pulse = 1 + Math.sin(elapsedTime * 3.5 + item.phase) * 0.08;
+    const radius = 18 * drone.scale * pulse;
+
+    context.save();
+    context.translate(item.x, item.y);
+    context.rotate(elapsedTime * 0.28 + item.phase);
+
+    context.globalAlpha = 0.22;
+    context.fillStyle = "#5cf2f2";
+    context.shadowColor = "#5cf2f2";
+    context.shadowBlur = 24;
+    context.beginPath();
+    context.arc(0, 0, radius + 8, 0, Math.PI * 2);
+    context.fill();
+
+    context.globalAlpha = 1;
+    context.rotate(-(elapsedTime * 0.28 + item.phase));
+    context.fillStyle = "#091929";
+    context.strokeStyle = "#5cf2f2";
+    context.lineWidth = 2.2;
+    context.shadowColor = "#5cf2f2";
+    context.shadowBlur = 14;
+    context.beginPath();
+    context.roundRect(
+      -radius * 0.72,
+      -radius * 0.48,
+      radius * 1.44,
+      radius * 0.96,
+      radius * 0.16,
+    );
+    context.fill();
+    context.stroke();
+
+    context.fillStyle = "#5cf2f2";
+    context.shadowBlur = 9;
+    context.fillRect(
+      radius * 0.72,
+      -radius * 0.18,
+      radius * 0.16,
+      radius * 0.36,
+    );
+
+    context.fillStyle = "#ffbf47";
+    context.shadowColor = "#ffbf47";
+    context.shadowBlur = 10;
+    context.beginPath();
+    context.moveTo(radius * 0.08, -radius * 0.34);
+    context.lineTo(-radius * 0.24, radius * 0.03);
+    context.lineTo(-radius * 0.02, radius * 0.03);
+    context.lineTo(-radius * 0.12, radius * 0.34);
+    context.lineTo(radius * 0.28, -radius * 0.07);
+    context.lineTo(radius * 0.07, -radius * 0.07);
+    context.closePath();
+    context.fill();
+
+    context.restore();
+  }
 }
 
 function roundedRectPath(x, y, rectWidth, rectHeight, radius) {
@@ -599,7 +708,71 @@ function updateRings(deltaTime) {
       createCollectionBurst(ring);
     }
   }
+}
 
+function createBatteryBurst(item) {
+    for (let index = 0; index < 16; index += 1) {
+      const angle = (index / 16) * Math.PI * 2 + randomBetween(-0.1, 0.1);
+      const speed = randomBetween(45, 120);
+      collectionBursts.push({
+        x: item.x,
+        y: item.y,
+        velocityX: Math.cos(angle) * speed,
+        velocityY: Math.sin(angle) * speed,
+        age: 0,
+        lifetime: randomBetween(0.45, 0.72),
+        size: randomBetween(2, 4),
+        battery: true,
+      });
+    }
+
+    collectionBursts.push({
+      x: item.x,
+      y: item.y,
+      age: 0,
+      lifetime: 0.48,
+      size: 0,
+      shockwave: true,
+      battery: true,
+    });
+}
+
+function updateRechargeItems(deltaTime) {
+    if (!gameStarted) {
+      return;
+    }
+
+    for (const item of rechargeItems) {
+      if (!item.active) {
+        item.respawnTimer -= deltaTime;
+        if (item.respawnTimer <= 0) {
+          item.xRatio = randomBetween(0.12, 0.88);
+          item.yRatio = randomBetween(0.16, 0.78);
+          item.x = width * item.xRatio;
+          item.y = height * item.yRatio;
+          item.phase = randomBetween(0, Math.PI * 2);
+          item.active = true;
+        }
+        continue;
+      }
+
+      const distance = Math.hypot(drone.x - item.x, drone.y - item.y);
+      const collectionRadius = 31 * drone.scale;
+
+      if (distance <= collectionRadius) {
+        item.active = false;
+        item.respawnTimer = 8;
+        batteryPercent = Math.min(100, batteryPercent + 30);
+        rechargeCount += 1;
+        createBatteryBurst(item);
+        batteryValue.classList.remove("is-bumped");
+        void batteryValue.offsetWidth;
+        batteryValue.classList.add("is-bumped");
+      }
+    }
+}
+
+function updateCollectionBursts(deltaTime) {
   for (let index = collectionBursts.length - 1; index >= 0; index -= 1) {
     const particle = collectionBursts[index];
     particle.age += deltaTime;
@@ -631,12 +804,17 @@ function updateHud(deltaTime) {
   }
 
   missionElapsedTime += deltaTime;
+  batteryPercent = Math.max(0, batteryPercent - deltaTime * 0.2);
   timerValue.textContent = formatMissionTime(missionElapsedTime);
-  batteryPercent = Math.max(0, 100 - missionElapsedTime * 0.2);
   const displayedBattery = Math.ceil(batteryPercent);
   batteryValue.textContent = `${displayedBattery}%`;
   batteryFill.style.width = `${batteryPercent}%`;
   batteryMeter.setAttribute("aria-valuenow", String(displayedBattery));
+
+  const isLow = batteryPercent <= 25;
+  batteryStat.classList.toggle("is-low", isLow);
+  batteryWarning.classList.toggle("is-visible", isLow);
+  batteryWarning.setAttribute("aria-hidden", String(!isLow));
 }
 
 function drawCollectionBursts() {
@@ -646,9 +824,9 @@ function drawCollectionBursts() {
     context.globalAlpha = 1 - progress;
 
     if (particle.shockwave) {
-      context.strokeStyle = "#5cf2f2";
+      context.strokeStyle = particle.battery ? "#5cf2f2" : "#5cf2f2";
       context.lineWidth = 4 * (1 - progress);
-      context.shadowColor = "#5cf2f2";
+      context.shadowColor = particle.battery ? "#5cf2f2" : "#5cf2f2";
       context.shadowBlur = 20;
       context.beginPath();
       context.arc(
@@ -660,8 +838,13 @@ function drawCollectionBursts() {
       );
       context.stroke();
     } else {
-      context.fillStyle = progress < 0.35 ? "#ffffff" : "#ffbf47";
-      context.shadowColor = "#ffbf47";
+      context.fillStyle =
+        progress < 0.35
+          ? "#ffffff"
+          : particle.battery
+            ? "#5cf2f2"
+            : "#ffbf47";
+      context.shadowColor = particle.battery ? "#5cf2f2" : "#ffbf47";
       context.shadowBlur = 12;
       context.beginPath();
       context.arc(
@@ -1055,10 +1238,13 @@ function render(timestamp) {
   drawSkyline();
   drawGrid();
   drawRings();
+  drawRechargeItems();
   drawObstacles();
   updateDrone(deltaTime);
   resolveDroneObstacleCollisions();
   updateRings(deltaTime);
+  updateRechargeItems(deltaTime);
+  updateCollectionBursts(deltaTime);
   updateHud(deltaTime);
   updateImpactEffects(deltaTime);
   drawDrone();
@@ -1120,12 +1306,18 @@ window.droneDash = {
       collectedRings,
       missionElapsedTime,
       batteryPercent,
+      rechargeCount,
       collisionCount,
       impactFlash,
       rings: rings.map((ring) => ({
         x: ring.x,
         y: ring.y,
         active: ring.active,
+      })),
+      rechargeItems: rechargeItems.map((item) => ({
+        x: item.x,
+        y: item.y,
+        active: item.active,
       })),
       obstacles: obstacles.map((obstacle) => ({
         type: obstacle.type,
@@ -1135,5 +1327,14 @@ window.droneDash = {
         height: obstacle.height,
       })),
     };
+  },
+  setBattery(percent) {
+    batteryPercent = Math.max(0, Math.min(100, Number(percent) || 0));
+  },
+  setDronePosition(x, y) {
+    drone.x = Math.max(0, Math.min(width, Number(x) || 0));
+    drone.y = Math.max(0, Math.min(height, Number(y) || 0));
+    drone.velocityX = 0;
+    drone.velocityY = 0;
   },
 };
