@@ -3,6 +3,7 @@ const context = canvas.getContext("2d");
 const titleScreen = document.getElementById("title-screen");
 const startButton = document.getElementById("start-button");
 const hud = document.getElementById("hud");
+const scoreValue = document.getElementById("score-value");
 
 let width = 0;
 let height = 0;
@@ -13,7 +14,11 @@ let previousTimestamp = 0;
 
 const stars = [];
 const skyline = [];
+const rings = [];
+const collectionBursts = [];
 const activeKeys = new Set();
+let score = 0;
+let ringsInitialized = false;
 const drone = {
   x: 0,
   y: 0,
@@ -69,6 +74,7 @@ function resizeCanvas() {
     Math.min(1.05, Math.min(width / 900, height / 700)),
   );
   clampDronePosition();
+  resizeRings();
 }
 
 function createStars() {
@@ -101,6 +107,42 @@ function createSkyline() {
     });
     x += buildingWidth + randomBetween(3, 12);
   }
+}
+
+function createRings() {
+  rings.length = 0;
+  const ringCount = Math.max(3, Math.min(5, Math.round(width / 260)));
+
+  for (let index = 0; index < ringCount; index += 1) {
+    rings.push({
+      x: randomBetween(width * 0.18, width * 0.82),
+      y: randomBetween(height * 0.18, height * 0.72),
+      radius: 52,
+      phase: randomBetween(0, Math.PI * 2),
+      active: true,
+      respawnTimer: 0,
+    });
+  }
+
+  ringsInitialized = true;
+}
+
+function resizeRings() {
+  if (!ringsInitialized) {
+    createRings();
+    return;
+  }
+
+  const previousWidth = rings._previousWidth || width;
+  const previousHeight = rings._previousHeight || height;
+
+  for (const ring of rings) {
+    ring.x = (ring.x / previousWidth) * width;
+    ring.y = (ring.y / previousHeight) * height;
+  }
+
+  rings._previousWidth = width;
+  rings._previousHeight = height;
 }
 
 function drawSky() {
@@ -233,6 +275,173 @@ function drawGrid() {
   }
 
   context.restore();
+}
+
+function drawRings() {
+  for (const ring of rings) {
+    if (!ring.active) {
+      continue;
+    }
+
+    const pulse = 1 + Math.sin(elapsedTime * 3.2 + ring.phase) * 0.055;
+    const radius = ring.radius * drone.scale * pulse;
+    const rotation = elapsedTime * 0.34 + ring.phase;
+
+    context.save();
+    context.translate(ring.x, ring.y);
+    context.rotate(rotation);
+    context.scale(1, 0.72);
+
+    context.strokeStyle = "rgba(92, 242, 242, 0.14)";
+    context.lineWidth = 20 * drone.scale;
+    context.shadowColor = "#5cf2f2";
+    context.shadowBlur = 28;
+    context.beginPath();
+    context.arc(0, 0, radius, 0, Math.PI * 2);
+    context.stroke();
+
+    context.strokeStyle = "#5cf2f2";
+    context.lineWidth = 4 * drone.scale;
+    context.shadowBlur = 16;
+    context.beginPath();
+    context.arc(0, 0, radius, 0, Math.PI * 2);
+    context.stroke();
+
+    context.strokeStyle = "rgba(255, 255, 255, 0.72)";
+    context.lineWidth = 1.5 * drone.scale;
+    context.shadowBlur = 8;
+    context.beginPath();
+    context.arc(0, 0, radius - 7 * drone.scale, 0, Math.PI * 2);
+    context.stroke();
+
+    context.restore();
+
+    context.save();
+    context.translate(ring.x, ring.y);
+    context.fillStyle = "rgba(92, 242, 242, 0.08)";
+    context.shadowColor = "#5cf2f2";
+    context.shadowBlur = 18;
+    context.beginPath();
+    context.arc(0, 0, 7 * drone.scale, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  }
+}
+
+function createCollectionBurst(ring) {
+  for (let index = 0; index < 22; index += 1) {
+    const angle = (index / 22) * Math.PI * 2 + randomBetween(-0.12, 0.12);
+    const speed = randomBetween(55, 145);
+    collectionBursts.push({
+      x: ring.x,
+      y: ring.y,
+      velocityX: Math.cos(angle) * speed,
+      velocityY: Math.sin(angle) * speed,
+      age: 0,
+      lifetime: randomBetween(0.45, 0.78),
+      size: randomBetween(1.8, 4.2),
+    });
+  }
+
+  collectionBursts.push({
+    x: ring.x,
+    y: ring.y,
+    age: 0,
+    lifetime: 0.55,
+    size: 0,
+    shockwave: true,
+  });
+}
+
+function updateRings(deltaTime) {
+  if (!gameStarted) {
+    return;
+  }
+
+  for (const ring of rings) {
+    if (!ring.active) {
+      ring.respawnTimer -= deltaTime;
+      if (ring.respawnTimer <= 0) {
+        ring.x = randomBetween(width * 0.12, width * 0.88);
+        ring.y = randomBetween(height * 0.16, height * 0.72);
+        ring.phase = randomBetween(0, Math.PI * 2);
+        ring.active = true;
+      }
+      continue;
+    }
+
+    const distanceX = drone.x - ring.x;
+    const distanceY = drone.y - ring.y;
+    const distance = Math.hypot(distanceX, distanceY);
+    const collectionRadius = ring.radius * drone.scale * 0.55;
+
+    if (distance <= collectionRadius) {
+      ring.active = false;
+      ring.respawnTimer = 1.35;
+      score += 100;
+      scoreValue.textContent = String(score).padStart(4, "0");
+      scoreValue.classList.remove("is-bumped");
+      void scoreValue.offsetWidth;
+      scoreValue.classList.add("is-bumped");
+      createCollectionBurst(ring);
+    }
+  }
+
+  for (let index = collectionBursts.length - 1; index >= 0; index -= 1) {
+    const particle = collectionBursts[index];
+    particle.age += deltaTime;
+
+    if (particle.age >= particle.lifetime) {
+      collectionBursts.splice(index, 1);
+      continue;
+    }
+
+    if (!particle.shockwave) {
+      particle.x += particle.velocityX * deltaTime;
+      particle.y += particle.velocityY * deltaTime;
+      particle.velocityX *= Math.exp(-deltaTime * 2.4);
+      particle.velocityY *= Math.exp(-deltaTime * 2.4);
+    }
+  }
+}
+
+function drawCollectionBursts() {
+  for (const particle of collectionBursts) {
+    const progress = particle.age / particle.lifetime;
+    context.save();
+    context.globalAlpha = 1 - progress;
+
+    if (particle.shockwave) {
+      context.strokeStyle = "#5cf2f2";
+      context.lineWidth = 4 * (1 - progress);
+      context.shadowColor = "#5cf2f2";
+      context.shadowBlur = 20;
+      context.beginPath();
+      context.arc(
+        particle.x,
+        particle.y,
+        12 + progress * 85 * drone.scale,
+        0,
+        Math.PI * 2,
+      );
+      context.stroke();
+    } else {
+      context.fillStyle = progress < 0.35 ? "#ffffff" : "#ffbf47";
+      context.shadowColor = "#ffbf47";
+      context.shadowBlur = 12;
+      context.beginPath();
+      context.arc(
+        particle.x,
+        particle.y,
+        particle.size * (1 - progress * 0.55),
+        0,
+        Math.PI * 2,
+      );
+      context.fill();
+    }
+
+    context.restore();
+  }
 }
 
 function getMovementInput() {
@@ -435,8 +644,11 @@ function render(timestamp) {
   drawClouds();
   drawSkyline();
   drawGrid();
+  drawRings();
   updateDrone(deltaTime);
+  updateRings(deltaTime);
   drawDrone();
+  drawCollectionBursts();
 
   window.requestAnimationFrame(render);
 }
@@ -489,6 +701,12 @@ window.droneDash = {
       velocityX: drone.velocityX,
       velocityY: drone.velocityY,
       scale: drone.scale,
+      score,
+      rings: rings.map((ring) => ({
+        x: ring.x,
+        y: ring.y,
+        active: ring.active,
+      })),
     };
   },
 };

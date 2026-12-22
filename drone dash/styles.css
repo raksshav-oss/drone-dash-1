@@ -164,6 +164,8 @@ h1 span {
   top: 24px;
   left: 24px;
   z-index: 1;
+  display: flex;
+  gap: 10px;
   opacity: 0;
   transform: translateY(-8px);
   transition:
@@ -199,6 +201,30 @@ h1 span {
   color: #5cf2f2;
 }
 
+.score-chip strong {
+  min-width: 46px;
+  color: #ffbf47;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.score-chip strong.is-bumped {
+  animation: score-bump 280ms ease;
+}
+
+@keyframes score-bump {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.38);
+    text-shadow: 0 0 18px rgba(255, 191, 71, 0.8);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 @media (max-width: 520px) {
   .game-shell {
     min-height: 420px;
@@ -225,6 +251,7 @@ h1 span {
   .hud {
     top: 16px;
     left: 16px;
+    flex-direction: column;
   }
 }
 
