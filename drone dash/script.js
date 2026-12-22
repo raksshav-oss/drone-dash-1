@@ -22,11 +22,17 @@ const stars = [];
 const skyline = [];
 const rings = [];
 const collectionBursts = [];
+const obstacles = [];
+const impactBursts = [];
 const activeKeys = new Set();
 let score = 0;
 let collectedRings = 0;
 let batteryPercent = 100;
 let ringsInitialized = false;
+let obstaclesInitialized = false;
+let collisionCount = 0;
+let collisionCooldown = 0;
+let impactFlash = 0;
 const drone = {
   x: 0,
   y: 0,
@@ -83,6 +89,7 @@ function resizeCanvas() {
   );
   clampDronePosition();
   resizeRings();
+  resizeObstacles();
 }
 
 function createStars() {
@@ -151,6 +158,83 @@ function resizeRings() {
 
   rings._previousWidth = width;
   rings._previousHeight = height;
+}
+
+function createObstacles() {
+  obstacles.push(
+    {
+      type: "wall",
+      xRatio: 0.34,
+      yRatio: 0.18,
+      widthRatio: 0.027,
+      heightRatio: 0.34,
+      speed: 0,
+      phase: 0,
+      travelRatio: 0,
+    },
+    {
+      type: "wall",
+      xRatio: 0.57,
+      yRatio: 0.62,
+      widthRatio: 0.19,
+      heightRatio: 0.028,
+      speed: 0,
+      phase: 0,
+      travelRatio: 0,
+    },
+    {
+      type: "barrier",
+      xRatio: 0.72,
+      yRatio: 0.34,
+      widthRatio: 0.028,
+      heightRatio: 0.18,
+      axis: "y",
+      travelRatio: 0.14,
+      speed: 0.85,
+      phase: 0.4,
+    },
+    {
+      type: "barrier",
+      xRatio: 0.44,
+      yRatio: 0.72,
+      widthRatio: 0.17,
+      heightRatio: 0.026,
+      axis: "x",
+      travelRatio: 0.12,
+      speed: 0.72,
+      phase: 1.2,
+    },
+  );
+
+  obstaclesInitialized = true;
+}
+
+function resizeObstacles() {
+  if (!obstaclesInitialized) {
+    createObstacles();
+  }
+  updateObstacles(0);
+}
+
+function updateObstacles() {
+  for (const obstacle of obstacles) {
+    const movement =
+      Math.sin(elapsedTime * obstacle.speed + obstacle.phase) *
+      obstacle.travelRatio;
+    const movingOnX = obstacle.axis === "x";
+    const movingOnY = obstacle.axis === "y";
+
+    obstacle.x =
+      width *
+      (obstacle.xRatio +
+        (movingOnX ? movement : 0));
+    obstacle.y =
+      height *
+      (obstacle.yRatio +
+        (movingOnY ? movement : 0));
+    obstacle.width = width * obstacle.widthRatio;
+    obstacle.height = height * obstacle.heightRatio;
+  }
 }
 
 function drawSky() {
@@ -283,6 +367,125 @@ function drawGrid() {
   }
 
   context.restore();
+}
+
+function roundedRectPath(x, y, rectWidth, rectHeight, radius) {
+  const safeRadius = Math.min(radius, rectWidth / 2, rectHeight / 2);
+  context.beginPath();
+  context.moveTo(x + safeRadius, y);
+  context.lineTo(x + rectWidth - safeRadius, y);
+  context.quadraticCurveTo(x + rectWidth, y, x + rectWidth, y + safeRadius);
+  context.lineTo(x + rectWidth, y + rectHeight - safeRadius);
+  context.quadraticCurveTo(
+    x + rectWidth,
+    y + rectHeight,
+    x + rectWidth - safeRadius,
+    y + rectHeight,
+  );
+  context.lineTo(x + safeRadius, y + rectHeight);
+  context.quadraticCurveTo(x, y + rectHeight, x, y + rectHeight - safeRadius);
+  context.lineTo(x, y + safeRadius);
+  context.quadraticCurveTo(x, y, x + safeRadius, y);
+  context.closePath();
+}
+
+function drawObstacles() {
+  for (const obstacle of obstacles) {
+    const isBarrier = obstacle.type === "barrier";
+    const pulse = 0.78 + Math.sin(elapsedTime * 4 + obstacle.phase) * 0.22;
+
+    context.save();
+    context.translate(obstacle.x, obstacle.y);
+
+    context.globalAlpha = 0.24;
+    context.fillStyle = isBarrier ? "#ff6f47" : "#5cf2f2";
+    context.shadowColor = isBarrier ? "#ff6f47" : "#5cf2f2";
+    context.shadowBlur = 22;
+    roundedRectPath(
+      -4,
+      -4,
+      obstacle.width + 8,
+      obstacle.height + 8,
+      7,
+    );
+    context.fill();
+
+    context.globalAlpha = 1;
+    const gradient = context.createLinearGradient(
+      0,
+      0,
+      obstacle.width,
+      obstacle.height,
+    );
+    if (isBarrier) {
+      gradient.addColorStop(0, "#5b1f18");
+      gradient.addColorStop(0.45, "#dc5135");
+      gradient.addColorStop(1, "#3d1714");
+    } else {
+      gradient.addColorStop(0, "#18334a");
+      gradient.addColorStop(0.48, "#335b70");
+      gradient.addColorStop(1, "#101c2c");
+    }
+
+    context.fillStyle = gradient;
+    context.strokeStyle = isBarrier
+      ? "rgba(255, 191, 71, 0.92)"
+      : "rgba(92, 242, 242, 0.72)";
+    context.lineWidth = 2;
+    context.shadowColor = isBarrier ? "#ff6f47" : "#5cf2f2";
+    context.shadowBlur = 12 * pulse;
+    roundedRectPath(0, 0, obstacle.width, obstacle.height, 7);
+    context.fill();
+    context.stroke();
+
+    context.save();
+    roundedRectPath(0, 0, obstacle.width, obstacle.height, 7);
+    context.clip();
+
+    context.strokeStyle = isBarrier
+      ? "rgba(255, 191, 71, 0.55)"
+      : "rgba(92, 242, 242, 0.28)";
+    context.lineWidth = 3;
+    const stripeSpacing = 15;
+    const stripeLength = obstacle.width + obstacle.height;
+
+    for (
+      let stripe = -stripeLength;
+      stripe < stripeLength;
+      stripe += stripeSpacing
+    ) {
+      context.beginPath();
+      context.moveTo(stripe, obstacle.height);
+      context.lineTo(stripe + obstacle.height, 0);
+      context.stroke();
+    }
+    context.restore();
+
+    context.fillStyle = isBarrier ? "#ffbf47" : "#5cf2f2";
+    context.shadowColor = context.fillStyle;
+    context.shadowBlur = 10;
+    context.globalAlpha = 0.82;
+
+    if (isBarrier) {
+      const markerCount = Math.max(2, Math.floor(obstacle.width / 22));
+      for (let marker = 0; marker < markerCount; marker += 1) {
+        const markerX =
+          ((marker + 0.5) / markerCount) * obstacle.width;
+        context.beginPath();
+        context.arc(markerX, obstacle.height / 2, 2.2, 0, Math.PI * 2);
+        context.fill();
+      }
+    } else {
+      context.fillRect(
+        obstacle.width * 0.18,
+        obstacle.height * 0.5 - 1,
+        obstacle.width * 0.64,
+        2,
+      );
+    }
+
+    context.restore();
+  }
 }
 
 function drawRings() {
@@ -540,6 +743,180 @@ function updateDrone(deltaTime) {
   drone.rotorPhase += deltaTime * (26 + Math.abs(drone.velocityX) * 0.035);
 }
 
+function createImpactBurst(x, y, normalX, normalY) {
+  for (let index = 0; index < 18; index += 1) {
+    const angle = randomBetween(0, Math.PI * 2);
+    const speed = randomBetween(70, 175);
+    impactBursts.push({
+      x,
+      y,
+      velocityX: Math.cos(angle) * speed + normalX * 45,
+      velocityY: Math.sin(angle) * speed + normalY * 45,
+      age: 0,
+      lifetime: randomBetween(0.32, 0.62),
+      size: randomBetween(2, 4.5),
+    });
+  }
+
+  impactBursts.push({
+    x,
+    y,
+    age: 0,
+    lifetime: 0.42,
+    size: 0,
+    shockwave: true,
+  });
+}
+
+function updateImpactEffects(deltaTime) {
+  collisionCooldown = Math.max(0, collisionCooldown - deltaTime);
+  impactFlash = Math.max(0, impactFlash - deltaTime * 2.8);
+
+  for (let index = impactBursts.length - 1; index >= 0; index -= 1) {
+    const particle = impactBursts[index];
+    particle.age += deltaTime;
+
+    if (particle.age >= particle.lifetime) {
+      impactBursts.splice(index, 1);
+      continue;
+    }
+
+    if (!particle.shockwave) {
+      particle.x += particle.velocityX * deltaTime;
+      particle.y += particle.velocityY * deltaTime;
+      particle.velocityX *= Math.exp(-deltaTime * 3.4);
+      particle.velocityY *= Math.exp(-deltaTime * 3.4);
+    }
+  }
+}
+
+function resolveDroneObstacleCollisions() {
+  if (!gameStarted) {
+    return;
+  }
+
+  const droneRadius = 34 * drone.scale;
+
+  for (const obstacle of obstacles) {
+    const nearestX = Math.max(
+      obstacle.x,
+      Math.min(drone.x, obstacle.x + obstacle.width),
+    );
+    const nearestY = Math.max(
+      obstacle.y,
+      Math.min(drone.y, obstacle.y + obstacle.height),
+    );
+    let offsetX = drone.x - nearestX;
+    let offsetY = drone.y - nearestY;
+    let distance = Math.hypot(offsetX, offsetY);
+
+    if (distance >= droneRadius) {
+      continue;
+    }
+
+    let normalX;
+    let normalY;
+
+    if (distance > 0.001) {
+      normalX = offsetX / distance;
+      normalY = offsetY / distance;
+    } else {
+      const distancesToSides = [
+        { distance: drone.x - obstacle.x, normalX: -1, normalY: 0 },
+        {
+          distance: obstacle.x + obstacle.width - drone.x,
+          normalX: 1,
+          normalY: 0,
+        },
+        { distance: drone.y - obstacle.y, normalX: 0, normalY: -1 },
+        {
+          distance: obstacle.y + obstacle.height - drone.y,
+          normalX: 0,
+          normalY: 1,
+        },
+      ];
+      const nearestSide = distancesToSides.reduce((nearest, side) =>
+        side.distance < nearest.distance ? side : nearest,
+      );
+      normalX = nearestSide.normalX;
+      normalY = nearestSide.normalY;
+      distance = 0;
+    }
+
+    const penetration = droneRadius - distance;
+    drone.x += normalX * penetration;
+    drone.y += normalY * penetration;
+
+    const velocityAlongNormal =
+      drone.velocityX * normalX + drone.velocityY * normalY;
+    if (velocityAlongNormal < 0) {
+      drone.velocityX -= velocityAlongNormal * normalX * 1.35;
+      drone.velocityY -= velocityAlongNormal * normalY * 1.35;
+    }
+
+    if (collisionCooldown <= 0) {
+      collisionCount += 1;
+      collisionCooldown = 0.18;
+      impactFlash = 0.48;
+      createImpactBurst(
+        drone.x - normalX * droneRadius,
+        drone.y - normalY * droneRadius,
+        normalX,
+        normalY,
+      );
+    }
+
+    clampDronePosition();
+  }
+}
+
+function drawImpactEffects() {
+  if (impactFlash > 0) {
+    context.save();
+    context.globalAlpha = impactFlash * 0.16;
+    context.fillStyle = "#ff6f47";
+    context.fillRect(0, 0, width, height);
+    context.restore();
+  }
+
+  for (const particle of impactBursts) {
+    const progress = particle.age / particle.lifetime;
+    context.save();
+    context.globalAlpha = 1 - progress;
+
+    if (particle.shockwave) {
+      context.strokeStyle = "#ff6f47";
+      context.lineWidth = 3 * (1 - progress);
+      context.shadowColor = "#ff6f47";
+      context.shadowBlur = 16;
+      context.beginPath();
+      context.arc(
+        particle.x,
+        particle.y,
+        8 + progress * 64 * drone.scale,
+        0,
+        Math.PI * 2,
+      );
+      context.stroke();
+    } else {
+      context.fillStyle = progress < 0.32 ? "#ffffff" : "#ffbf47";
+      context.shadowColor = "#ff6f47";
+      context.shadowBlur = 10;
+      context.beginPath();
+      context.arc(
+        particle.x,
+        particle.y,
+        particle.size * (1 - progress * 0.5),
+        0,
+        Math.PI * 2,
+      );
+      context.fill();
+    }
+
+    context.restore();
+  }
+}
+
 function drawDrone() {
   const hoverOffset = Math.sin(elapsedTime * 3.2) * 3;
   const rotorGlow = 0.55 + Math.sin(drone.rotorPhase * 0.7) * 0.18;
@@ -670,17 +1047,23 @@ function render(timestamp) {
   previousTimestamp = timestamp;
   elapsedTime += deltaTime;
 
+  updateObstacles();
+
   drawSky();
   drawStars(deltaTime);
   drawClouds();
   drawSkyline();
   drawGrid();
   drawRings();
+  drawObstacles();
   updateDrone(deltaTime);
+  resolveDroneObstacleCollisions();
   updateRings(deltaTime);
   updateHud(deltaTime);
+  updateImpactEffects(deltaTime);
   drawDrone();
   drawCollectionBursts();
+  drawImpactEffects();
 
   window.requestAnimationFrame(render);
 }
@@ -737,10 +1120,19 @@ window.droneDash = {
       collectedRings,
       missionElapsedTime,
       batteryPercent,
+      collisionCount,
+      impactFlash,
       rings: rings.map((ring) => ({
         x: ring.x,
         y: ring.y,
         active: ring.active,
+      })),
+      obstacles: obstacles.map((obstacle) => ({
+        type: obstacle.type,
+        x: obstacle.x,
+        y: obstacle.y,
+        width: obstacle.width,
+        height: obstacle.height,
       })),
     };
   },
