@@ -345,6 +345,217 @@ const levelConfigs = {
       },
     ],
   },
+  4: {
+    ringTarget: 9,
+    finishRatio: { x: 0.92, y: 0.13 },
+    ringPositions: [
+      { x: 0.1, y: 0.18 },
+      { x: 0.25, y: 0.36 },
+      { x: 0.43, y: 0.17 },
+      { x: 0.55, y: 0.42 },
+      { x: 0.72, y: 0.15 },
+      { x: 0.88, y: 0.34 },
+      { x: 0.77, y: 0.61 },
+      { x: 0.54, y: 0.78 },
+      { x: 0.28, y: 0.72 },
+    ],
+    obstacles: [
+      {
+        type: "wall",
+        xRatio: 0.18,
+        yRatio: 0.2,
+        widthRatio: 0.022,
+        heightRatio: 0.27,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "wall",
+        xRatio: 0.37,
+        yRatio: 0.5,
+        widthRatio: 0.18,
+        heightRatio: 0.022,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "wall",
+        xRatio: 0.61,
+        yRatio: 0.18,
+        widthRatio: 0.022,
+        heightRatio: 0.3,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "wall",
+        xRatio: 0.82,
+        yRatio: 0.52,
+        widthRatio: 0.022,
+        heightRatio: 0.28,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.28,
+        yRatio: 0.38,
+        widthRatio: 0.16,
+        heightRatio: 0.018,
+        axis: "y",
+        travelRatio: 0.15,
+        speed: 2.2,
+        phase: 0.3,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.51,
+        yRatio: 0.3,
+        widthRatio: 0.2,
+        heightRatio: 0.018,
+        axis: "x",
+        travelRatio: 0.16,
+        speed: 2.15,
+        phase: 1.1,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.74,
+        yRatio: 0.32,
+        widthRatio: 0.018,
+        heightRatio: 0.2,
+        axis: "y",
+        travelRatio: 0.18,
+        speed: 2.35,
+        phase: 2.2,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.15,
+        yRatio: 0.75,
+        widthRatio: 0.19,
+        heightRatio: 0.018,
+        axis: "x",
+        travelRatio: 0.15,
+        speed: 2.25,
+        phase: 0.6,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.49,
+        yRatio: 0.68,
+        widthRatio: 0.018,
+        heightRatio: 0.18,
+        axis: "y",
+        travelRatio: 0.13,
+        speed: 2.4,
+        phase: 1.8,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.83,
+        yRatio: 0.22,
+        widthRatio: 0.12,
+        heightRatio: 0.018,
+        axis: "x",
+        travelRatio: 0.11,
+        speed: 2.5,
+        phase: 3.2,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.32,
+        yRatio: 0.86,
+        widthRatio: 0.19,
+        heightRatio: 0.018,
+        axis: "x",
+        travelRatio: 0.13,
+        speed: 2.1,
+        phase: 4.1,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.65,
+        yRatio: 0.84,
+        widthRatio: 0.018,
+        heightRatio: 0.15,
+        axis: "y",
+        travelRatio: 0.11,
+        speed: 2.3,
+        phase: 2.8,
+      },
+      {
+        type: "rotating",
+        xRatio: 0.27,
+        yRatio: 0.55,
+        widthRatio: 0.17,
+        heightRatio: 0.018,
+        rotationSpeed: 2.1,
+        phase: 0.4,
+        speed: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "rotating",
+        xRatio: 0.55,
+        yRatio: 0.55,
+        widthRatio: 0.18,
+        heightRatio: 0.018,
+        rotationSpeed: -1.9,
+        phase: 1.5,
+        speed: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "rotating",
+        xRatio: 0.78,
+        yRatio: 0.78,
+        widthRatio: 0.15,
+        heightRatio: 0.018,
+        rotationSpeed: 2.3,
+        phase: 2.4,
+        speed: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "platform",
+        xRatio: 0.1,
+        yRatio: 0.48,
+        widthRatio: 0.14,
+        heightRatio: 0.02,
+        axis: "y",
+        travelRatio: 0.14,
+        speed: 1.8,
+        phase: 0.8,
+      },
+      {
+        type: "platform",
+        xRatio: 0.45,
+        yRatio: 0.24,
+        widthRatio: 0.15,
+        heightRatio: 0.02,
+        axis: "x",
+        travelRatio: 0.12,
+        speed: 1.65,
+        phase: 2.6,
+      },
+      {
+        type: "platform",
+        xRatio: 0.7,
+        yRatio: 0.48,
+        widthRatio: 0.14,
+        heightRatio: 0.02,
+        axis: "y",
+        travelRatio: 0.13,
+        speed: 1.9,
+        phase: 3.7,
+      },
+    ],
+  },
 };
 const drone = {
   x: 0,
@@ -673,7 +884,12 @@ function updateObstacles(deltaTime = 0) {
 
 function drawSky() {
   const gradient = context.createLinearGradient(0, 0, 0, height);
-  if (currentLevel === 3) {
+  if (currentLevel === 4) {
+    gradient.addColorStop(0, "#07191b");
+    gradient.addColorStop(0.48, "#12393a");
+    gradient.addColorStop(0.74, "#24504a");
+    gradient.addColorStop(1, "#081719");
+  } else if (currentLevel === 3) {
     gradient.addColorStop(0, "#050014");
     gradient.addColorStop(0.48, "#160431");
     gradient.addColorStop(0.72, "#3a0d4d");
@@ -702,7 +918,9 @@ function drawSky() {
   );
   glow.addColorStop(
     0,
-    currentLevel === 3
+    currentLevel === 4
+      ? "rgba(255, 190, 92, 0.23)"
+      : currentLevel === 3
       ? "rgba(190, 90, 255, 0.24)"
       : currentLevel === 2
       ? "rgba(255, 111, 71, 0.22)"
@@ -710,7 +928,9 @@ function drawSky() {
   );
   glow.addColorStop(
     0.48,
-    currentLevel === 3
+    currentLevel === 4
+      ? "rgba(65, 211, 190, 0.12)"
+      : currentLevel === 3
       ? "rgba(124, 62, 190, 0.11)"
       : currentLevel === 2
       ? "rgba(178, 55, 78, 0.1)"
@@ -718,6 +938,59 @@ function drawSky() {
   );
   glow.addColorStop(1, "rgba(0, 0, 0, 0)");
   context.fillStyle = glow;
+  context.fillRect(0, 0, width, height);
+}
+
+function drawFoundryBackdrop() {
+  if (currentLevel !== 4) {
+    return;
+  }
+
+  const centerX = width * 0.72;
+  const centerY = height * 0.35;
+  const radius = Math.min(width, height) * 0.2;
+  const rotation = elapsedTime * 0.08;
+
+  context.save();
+  context.translate(centerX, centerY);
+  context.rotate(rotation);
+  context.strokeStyle = "rgba(255, 190, 92, 0.18)";
+  context.lineWidth = 2;
+  context.shadowColor = "#ffbe5c";
+  context.shadowBlur = 22;
+  for (const ringScale of [0.72, 0.88, 1]) {
+    context.beginPath();
+    context.arc(0, 0, radius * ringScale, 0, Math.PI * 2);
+    context.stroke();
+  }
+  context.lineWidth = 1;
+  context.strokeStyle = "rgba(115, 245, 220, 0.17)";
+  for (let spoke = 0; spoke < 12; spoke += 1) {
+    const angle = (spoke / 12) * Math.PI * 2;
+    context.beginPath();
+    context.moveTo(
+      Math.cos(angle) * radius * 0.72,
+      Math.sin(angle) * radius * 0.72,
+    );
+    context.lineTo(
+      Math.cos(angle) * radius * 1.08,
+      Math.sin(angle) * radius * 1.08,
+    );
+    context.stroke();
+  }
+  context.restore();
+
+  const reactorGlow = context.createRadialGradient(
+    centerX,
+    centerY,
+    0,
+    centerX,
+    centerY,
+    radius * 1.8,
+  );
+  reactorGlow.addColorStop(0, "rgba(115, 245, 220, 0.13)");
+  reactorGlow.addColorStop(1, "rgba(115, 245, 220, 0)");
+  context.fillStyle = reactorGlow;
   context.fillRect(0, 0, width, height);
 }
 
@@ -744,7 +1017,9 @@ function drawClouds() {
   context.save();
   context.globalAlpha = 0.055;
   context.fillStyle =
-    currentLevel === 3
+    currentLevel === 4
+      ? "#a4e6cc"
+      : currentLevel === 3
       ? "#d28cff"
       : currentLevel === 2
         ? "#ff8b78"
@@ -767,7 +1042,9 @@ function drawSkyline() {
   const drift = (elapsedTime * (gameStarted ? 12 : 2)) % 180;
 
   context.fillStyle =
-    currentLevel === 3
+    currentLevel === 4
+      ? "#071718"
+      : currentLevel === 3
       ? "#11061e"
       : currentLevel === 2
         ? "#1b0918"
@@ -795,7 +1072,9 @@ function drawSkyline() {
 
   context.save();
   context.fillStyle =
-    currentLevel === 3
+    currentLevel === 4
+      ? "rgba(115, 245, 220, 0.46)"
+      : currentLevel === 3
       ? "rgba(190, 90, 255, 0.42)"
       : currentLevel === 2
       ? "rgba(255, 191, 71, 0.38)"
@@ -815,7 +1094,9 @@ function drawSkyline() {
   horizon.addColorStop(0, "rgba(92, 242, 242, 0)");
   horizon.addColorStop(
     0.55,
-    currentLevel === 3
+    currentLevel === 4
+      ? "rgba(115, 245, 220, 0.14)"
+      : currentLevel === 3
       ? "rgba(190, 90, 255, 0.14)"
       : currentLevel === 2
       ? "rgba(255, 111, 71, 0.12)"
@@ -823,7 +1104,9 @@ function drawSkyline() {
   );
   horizon.addColorStop(
     1,
-    currentLevel === 3
+    currentLevel === 4
+      ? "rgba(255, 190, 92, 0.21)"
+      : currentLevel === 3
       ? "rgba(190, 90, 255, 0.24)"
       : currentLevel === 2
       ? "rgba(255, 111, 71, 0.22)"
@@ -839,7 +1122,9 @@ function drawGrid() {
 
   context.save();
   context.strokeStyle =
-    currentLevel === 3
+    currentLevel === 4
+      ? "rgba(115, 245, 220, 0.16)"
+      : currentLevel === 3
       ? "rgba(190, 90, 255, 0.16)"
       : currentLevel === 2
       ? "rgba(255, 111, 71, 0.14)"
@@ -864,7 +1149,10 @@ function drawGrid() {
 }
 
 function drawRingChallengePath() {
-  if ((currentLevel !== 2 && currentLevel !== 3) || rings.length < 2) {
+  if (
+    (currentLevel !== 2 && currentLevel !== 3 && currentLevel !== 4) ||
+    rings.length < 2
+  ) {
     return;
   }
 
@@ -874,11 +1162,14 @@ function drawRingChallengePath() {
   );
 
   context.save();
-  context.strokeStyle = "rgba(255, 191, 71, 0.22)";
+  context.strokeStyle =
+    currentLevel === 4
+      ? "rgba(115, 245, 220, 0.27)"
+      : "rgba(255, 191, 71, 0.22)";
   context.lineWidth = 1.5;
   context.setLineDash([5, 9]);
   context.lineDashOffset = elapsedTime * 10;
-  context.shadowColor = "#ffbf47";
+  context.shadowColor = currentLevel === 4 ? "#73f5dc" : "#ffbf47";
   context.shadowBlur = 7;
   context.beginPath();
 
@@ -1478,18 +1769,14 @@ function startLevel(level, preserveScore = false) {
     currentLevel === 2
       ? "Enter Level 3"
       : currentLevel === 3
-        ? "Next Level"
+        ? "Enter Level 4"
         : "Next Level";
   objectiveLevelLabel.textContent = `Level ${currentLevel} Objective`;
   bonusValue.classList.toggle("is-visible", currentLevel === 2);
   bonusValue.classList.toggle("is-earned", false);
   bonusValue.textContent = "Bonus +500";
   objectiveValue.textContent =
-    currentLevel === 3
-      ? "Collect 7 rings, then reach finish"
-      : currentLevel === 2
-        ? "Collect 5 rings, then reach finish"
-        : "Collect 3 rings, then reach finish";
+    `Collect ${levelRingTarget} rings, then reach finish`;
 }
 
 function completeLevel() {
@@ -1509,7 +1796,9 @@ function completeLevel() {
       ? "The storm route is clear. Finish reached."
       : currentLevel === 3
         ? "The neon route is clear. Finish reached."
-        : "Every ring collected. Finish reached.";
+        : currentLevel === 4
+          ? "The foundry gauntlet is clear. Finish reached."
+          : "Every ring collected. Finish reached.";
   levelCompleteScreen.classList.add("is-visible");
   levelCompleteScreen.setAttribute("aria-hidden", "false");
   objectiveValue.textContent = `Level ${currentLevel} complete`;
@@ -1519,14 +1808,13 @@ function completeLevel() {
     currentLevel === 2
       ? "Enter Level 3"
       : currentLevel === 3
-        ? level4Unlocked
-          ? "Level 4 Unlocked"
-          : "Unlock Level 4"
+        ? "Enter Level 4"
+        : currentLevel === 4
+          ? "Mission Complete"
         : "Next Level";
-  if (currentLevel === 3 && level4Unlocked) {
+  if (currentLevel === 4) {
     nextLevelButton.disabled = true;
-    nextLevelStatus.textContent =
-      "Level 4 unlocked — ready for the next mission.";
+    nextLevelStatus.textContent = "All available levels complete.";
   }
 }
 
@@ -2281,6 +2569,7 @@ function render(timestamp) {
   updateObstacles(deltaTime);
 
   drawSky();
+  drawFoundryBackdrop();
   drawStars(deltaTime);
   drawClouds();
   drawSkyline();
@@ -2336,10 +2625,7 @@ nextLevelButton.addEventListener("click", () => {
 
   if (currentLevel === 3 && levelCompleted) {
     level4Unlocked = true;
-    nextLevelButton.textContent = "Level 4 Unlocked";
-    nextLevelButton.disabled = true;
-    nextLevelStatus.textContent =
-      "Level 4 unlocked — ready for the next mission.";
+    startLevel(4, true);
   }
 });
 
