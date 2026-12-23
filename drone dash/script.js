@@ -167,6 +167,171 @@ const levelConfigs = {
       },
     ],
   },
+  3: {
+    ringTarget: 7,
+    finishRatio: { x: 0.91, y: 0.78 },
+    ringPositions: [
+      { x: 0.12, y: 0.24 },
+      { x: 0.31, y: 0.15 },
+      { x: 0.49, y: 0.34 },
+      { x: 0.69, y: 0.16 },
+      { x: 0.85, y: 0.42 },
+      { x: 0.66, y: 0.68 },
+      { x: 0.38, y: 0.77 },
+    ],
+    obstacles: [
+      {
+        type: "wall",
+        xRatio: 0.21,
+        yRatio: 0.14,
+        widthRatio: 0.022,
+        heightRatio: 0.34,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "wall",
+        xRatio: 0.43,
+        yRatio: 0.49,
+        widthRatio: 0.19,
+        heightRatio: 0.022,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "wall",
+        xRatio: 0.76,
+        yRatio: 0.18,
+        widthRatio: 0.022,
+        heightRatio: 0.31,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "wall",
+        xRatio: 0.57,
+        yRatio: 0.72,
+        widthRatio: 0.17,
+        heightRatio: 0.022,
+        speed: 0,
+        phase: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.35,
+        yRatio: 0.31,
+        widthRatio: 0.018,
+        heightRatio: 0.21,
+        axis: "y",
+        travelRatio: 0.19,
+        speed: 1.7,
+        phase: 0.2,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.61,
+        yRatio: 0.34,
+        widthRatio: 0.16,
+        heightRatio: 0.018,
+        axis: "x",
+        travelRatio: 0.18,
+        speed: 1.65,
+        phase: 1.3,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.83,
+        yRatio: 0.62,
+        widthRatio: 0.018,
+        heightRatio: 0.19,
+        axis: "y",
+        travelRatio: 0.18,
+        speed: 1.9,
+        phase: 2.2,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.21,
+        yRatio: 0.66,
+        widthRatio: 0.17,
+        heightRatio: 0.018,
+        axis: "x",
+        travelRatio: 0.15,
+        speed: 1.75,
+        phase: 3.1,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.51,
+        yRatio: 0.18,
+        widthRatio: 0.018,
+        heightRatio: 0.19,
+        axis: "y",
+        travelRatio: 0.15,
+        speed: 2.05,
+        phase: 4.1,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.47,
+        yRatio: 0.85,
+        widthRatio: 0.18,
+        heightRatio: 0.018,
+        axis: "x",
+        travelRatio: 0.16,
+        speed: 1.95,
+        phase: 0.8,
+      },
+      {
+        type: "rotating",
+        xRatio: 0.31,
+        yRatio: 0.52,
+        widthRatio: 0.16,
+        heightRatio: 0.022,
+        rotationSpeed: 1.55,
+        phase: 0.4,
+        speed: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "rotating",
+        xRatio: 0.72,
+        yRatio: 0.49,
+        widthRatio: 0.14,
+        heightRatio: 0.022,
+        rotationSpeed: -1.2,
+        phase: 1.7,
+        speed: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "platform",
+        xRatio: 0.23,
+        yRatio: 0.42,
+        widthRatio: 0.14,
+        heightRatio: 0.022,
+        axis: "x",
+        travelRatio: 0.12,
+        speed: 1.15,
+        phase: 0.7,
+      },
+      {
+        type: "platform",
+        xRatio: 0.78,
+        yRatio: 0.72,
+        widthRatio: 0.12,
+        heightRatio: 0.022,
+        axis: "y",
+        travelRatio: 0.13,
+        speed: 1.35,
+        phase: 2.1,
+      },
+    ],
+  },
 };
 const drone = {
   x: 0,
@@ -454,12 +619,23 @@ function updateObstacles(deltaTime = 0) {
       deltaTime > 0 ? (obstacle.x - previousX) / deltaTime : 0;
     obstacle.velocityY =
       deltaTime > 0 ? (obstacle.y - previousY) / deltaTime : 0;
+    obstacle.angle =
+      obstacle.type === "rotating"
+        ? elapsedTime * obstacle.rotationSpeed + obstacle.phase
+        : 0;
+    obstacle.angularVelocity =
+      obstacle.type === "rotating" ? obstacle.rotationSpeed : 0;
   }
 }
 
 function drawSky() {
   const gradient = context.createLinearGradient(0, 0, 0, height);
-  if (currentLevel === 2) {
+  if (currentLevel === 3) {
+    gradient.addColorStop(0, "#050014");
+    gradient.addColorStop(0.48, "#160431");
+    gradient.addColorStop(0.72, "#3a0d4d");
+    gradient.addColorStop(1, "#090212");
+  } else if (currentLevel === 2) {
     gradient.addColorStop(0, "#13041a");
     gradient.addColorStop(0.48, "#33102f");
     gradient.addColorStop(0.72, "#602235");
@@ -483,13 +659,17 @@ function drawSky() {
   );
   glow.addColorStop(
     0,
-    currentLevel === 2
+    currentLevel === 3
+      ? "rgba(190, 90, 255, 0.24)"
+      : currentLevel === 2
       ? "rgba(255, 111, 71, 0.22)"
       : "rgba(67, 124, 174, 0.18)",
   );
   glow.addColorStop(
     0.48,
-    currentLevel === 2
+    currentLevel === 3
+      ? "rgba(124, 62, 190, 0.11)"
+      : currentLevel === 2
       ? "rgba(178, 55, 78, 0.1)"
       : "rgba(38, 72, 122, 0.08)",
   );
@@ -520,7 +700,12 @@ function drawClouds() {
 
   context.save();
   context.globalAlpha = 0.055;
-  context.fillStyle = currentLevel === 2 ? "#ff8b78" : "#89d8ff";
+  context.fillStyle =
+    currentLevel === 3
+      ? "#d28cff"
+      : currentLevel === 2
+        ? "#ff8b78"
+        : "#89d8ff";
 
   for (let index = -1; index < 4; index += 1) {
     const x = index * (width / 3 + 180) - cloudOffset;
@@ -538,7 +723,12 @@ function drawSkyline() {
   const baseY = height * 0.84;
   const drift = (elapsedTime * (gameStarted ? 12 : 2)) % 180;
 
-  context.fillStyle = currentLevel === 2 ? "#1b0918" : "#080d1a";
+  context.fillStyle =
+    currentLevel === 3
+      ? "#11061e"
+      : currentLevel === 2
+        ? "#1b0918"
+        : "#080d1a";
   context.beginPath();
   context.moveTo(0, height);
 
@@ -562,7 +752,9 @@ function drawSkyline() {
 
   context.save();
   context.fillStyle =
-    currentLevel === 2
+    currentLevel === 3
+      ? "rgba(190, 90, 255, 0.42)"
+      : currentLevel === 2
       ? "rgba(255, 191, 71, 0.38)"
       : "rgba(92, 242, 242, 0.34)";
   for (const building of skyline) {
@@ -580,13 +772,17 @@ function drawSkyline() {
   horizon.addColorStop(0, "rgba(92, 242, 242, 0)");
   horizon.addColorStop(
     0.55,
-    currentLevel === 2
+    currentLevel === 3
+      ? "rgba(190, 90, 255, 0.14)"
+      : currentLevel === 2
       ? "rgba(255, 111, 71, 0.12)"
       : "rgba(92, 242, 242, 0.09)",
   );
   horizon.addColorStop(
     1,
-    currentLevel === 2
+    currentLevel === 3
+      ? "rgba(190, 90, 255, 0.24)"
+      : currentLevel === 2
       ? "rgba(255, 111, 71, 0.22)"
       : "rgba(92, 242, 242, 0.18)",
   );
@@ -600,7 +796,9 @@ function drawGrid() {
 
   context.save();
   context.strokeStyle =
-    currentLevel === 2
+    currentLevel === 3
+      ? "rgba(190, 90, 255, 0.16)"
+      : currentLevel === 2
       ? "rgba(255, 111, 71, 0.14)"
       : "rgba(92, 242, 242, 0.11)";
   context.lineWidth = 1;
@@ -623,7 +821,7 @@ function drawGrid() {
 }
 
 function drawRingChallengePath() {
-  if (currentLevel !== 2 || rings.length < 2) {
+  if ((currentLevel !== 2 && currentLevel !== 3) || rings.length < 2) {
     return;
   }
 
@@ -794,17 +992,24 @@ function roundedRectPath(x, y, rectWidth, rectHeight, radius) {
 function drawObstacles() {
   for (const obstacle of obstacles) {
     const isBarrier = obstacle.type === "barrier";
+    const isPlatform = obstacle.type === "platform";
+    const isRotating = obstacle.type === "rotating";
     const pulse = 0.78 + Math.sin(elapsedTime * 4 + obstacle.phase) * 0.22;
 
     context.save();
     context.translate(obstacle.x, obstacle.y);
+    if (isRotating) {
+      context.translate(obstacle.width * 0.5, obstacle.height * 0.5);
+      context.rotate(obstacle.angle);
+      context.translate(-obstacle.width * 0.5, -obstacle.height * 0.5);
+    }
 
-    if (obstacle.type === "barrier") {
+    if (isBarrier || isPlatform || isRotating) {
       const velocityX = obstacle.velocityX || 0;
       const velocityY = obstacle.velocityY || 0;
       const trailScale = 0.08;
       context.globalAlpha = 0.24;
-      context.strokeStyle = "#ffbf47";
+      context.strokeStyle = isPlatform ? "#be5aff" : "#ffbf47";
       context.lineWidth = 3;
       context.shadowColor = "#ff6f47";
       context.shadowBlur = 12;
@@ -822,8 +1027,12 @@ function drawObstacles() {
     }
 
     context.globalAlpha = 0.24;
-    context.fillStyle = isBarrier ? "#ff6f47" : "#5cf2f2";
-    context.shadowColor = isBarrier ? "#ff6f47" : "#5cf2f2";
+    context.fillStyle = isPlatform
+      ? "#be5aff"
+      : isBarrier || isRotating
+        ? "#ff6f47"
+        : "#5cf2f2";
+    context.shadowColor = context.fillStyle;
     context.shadowBlur = 22;
     roundedRectPath(
       -4,
@@ -841,10 +1050,14 @@ function drawObstacles() {
       obstacle.width,
       obstacle.height,
     );
-    if (isBarrier) {
+    if (isBarrier || isRotating) {
       gradient.addColorStop(0, "#5b1f18");
       gradient.addColorStop(0.45, "#dc5135");
       gradient.addColorStop(1, "#3d1714");
+    } else if (isPlatform) {
+      gradient.addColorStop(0, "#30104b");
+      gradient.addColorStop(0.48, "#7a31a8");
+      gradient.addColorStop(1, "#1c092d");
     } else {
       gradient.addColorStop(0, "#18334a");
       gradient.addColorStop(0.48, "#335b70");
@@ -852,11 +1065,19 @@ function drawObstacles() {
     }
 
     context.fillStyle = gradient;
-    context.strokeStyle = isBarrier
-      ? "rgba(255, 191, 71, 0.92)"
-      : "rgba(92, 242, 242, 0.72)";
+    context.strokeStyle =
+      isPlatform
+        ? "rgba(190, 90, 255, 0.92)"
+        : isBarrier || isRotating
+          ? "rgba(255, 191, 71, 0.92)"
+          : "rgba(92, 242, 242, 0.72)";
     context.lineWidth = 2;
-    context.shadowColor = isBarrier ? "#ff6f47" : "#5cf2f2";
+    context.shadowColor =
+      isPlatform
+        ? "#be5aff"
+        : isBarrier || isRotating
+          ? "#ff6f47"
+          : "#5cf2f2";
     context.shadowBlur = 12 * pulse;
     roundedRectPath(0, 0, obstacle.width, obstacle.height, 7);
     context.fill();
@@ -866,9 +1087,12 @@ function drawObstacles() {
     roundedRectPath(0, 0, obstacle.width, obstacle.height, 7);
     context.clip();
 
-    context.strokeStyle = isBarrier
-      ? "rgba(255, 191, 71, 0.55)"
-      : "rgba(92, 242, 242, 0.28)";
+    context.strokeStyle =
+      isPlatform
+        ? "rgba(190, 90, 255, 0.58)"
+        : isBarrier || isRotating
+          ? "rgba(255, 191, 71, 0.55)"
+          : "rgba(92, 242, 242, 0.28)";
     context.lineWidth = 3;
     const stripeSpacing = 15;
     const stripeLength = obstacle.width + obstacle.height;
@@ -885,12 +1109,17 @@ function drawObstacles() {
     }
     context.restore();
 
-    context.fillStyle = isBarrier ? "#ffbf47" : "#5cf2f2";
+    context.fillStyle =
+      isPlatform
+        ? "#be5aff"
+        : isBarrier || isRotating
+          ? "#ffbf47"
+          : "#5cf2f2";
     context.shadowColor = context.fillStyle;
     context.shadowBlur = 10;
     context.globalAlpha = 0.82;
 
-    if (isBarrier) {
+    if (isBarrier || isRotating || isPlatform) {
       const markerCount = Math.max(2, Math.floor(obstacle.width / 22));
       for (let marker = 0; marker < markerCount; marker += 1) {
         const markerX =
@@ -1105,21 +1334,23 @@ function startLevel(level, preserveScore = false) {
   levelCompleteScreen.classList.remove("is-visible");
   levelCompleteScreen.setAttribute("aria-hidden", "true");
   nextLevelStatus.textContent = "";
-  nextLevelButton.disabled = level3Unlocked && currentLevel === 2;
+  nextLevelButton.disabled = false;
   nextLevelButton.textContent =
     currentLevel === 2
-      ? level3Unlocked
-        ? "Level 3 Unlocked"
-        : "Unlock Level 3"
-      : "Next Level";
+      ? "Enter Level 3"
+      : currentLevel === 3
+        ? "Next Level"
+        : "Next Level";
   objectiveLevelLabel.textContent = `Level ${currentLevel} Objective`;
   bonusValue.classList.toggle("is-visible", currentLevel === 2);
   bonusValue.classList.toggle("is-earned", false);
   bonusValue.textContent = "Bonus +500";
   objectiveValue.textContent =
-    currentLevel === 2
-      ? "Collect 5 rings, then reach finish"
-      : "Collect 3 rings, then reach finish";
+    currentLevel === 3
+      ? "Collect 7 rings, then reach finish"
+      : currentLevel === 2
+        ? "Collect 5 rings, then reach finish"
+        : "Collect 3 rings, then reach finish";
 }
 
 function completeLevel() {
@@ -1142,15 +1373,13 @@ function completeLevel() {
   levelCompleteScreen.setAttribute("aria-hidden", "false");
   objectiveValue.textContent = `Level ${currentLevel} complete`;
   nextLevelStatus.textContent = "";
-  if (currentLevel === 2 && level3Unlocked) {
-    nextLevelButton.disabled = true;
-    nextLevelButton.textContent = "Level 3 Unlocked";
-    nextLevelStatus.textContent = "Level 3 is already unlocked.";
-  } else {
-    nextLevelButton.disabled = false;
-    nextLevelButton.textContent =
-      currentLevel === 2 ? "Unlock Level 3" : "Next Level";
-  }
+  nextLevelButton.disabled = false;
+  nextLevelButton.textContent =
+    currentLevel === 2
+      ? "Enter Level 3"
+      : currentLevel === 3
+        ? "Next Level"
+        : "Next Level";
 }
 
 function updateLevelProgress() {
@@ -1438,29 +1667,105 @@ function resolveDroneObstacleCollisions() {
   const droneRadius = 34 * drone.scale;
 
   for (const obstacle of obstacles) {
-    const nearestX = Math.max(
-      obstacle.x,
-      Math.min(drone.x, obstacle.x + obstacle.width),
-    );
-    const nearestY = Math.max(
-      obstacle.y,
-      Math.min(drone.y, obstacle.y + obstacle.height),
-    );
-    let offsetX = drone.x - nearestX;
-    let offsetY = drone.y - nearestY;
-    let distance = Math.hypot(offsetX, offsetY);
+    let nearestX;
+    let nearestY;
+    let offsetX;
+    let offsetY;
+    let distance;
+    let normalX;
+    let normalY;
+
+    if (obstacle.type === "rotating") {
+      const centerX = obstacle.x + obstacle.width * 0.5;
+      const centerY = obstacle.y + obstacle.height * 0.5;
+      const cosine = Math.cos(obstacle.angle);
+      const sine = Math.sin(obstacle.angle);
+      const localDroneX =
+        (drone.x - centerX) * cosine +
+        (drone.y - centerY) * sine;
+      const localDroneY =
+        -(drone.x - centerX) * sine +
+        (drone.y - centerY) * cosine;
+      const localNearestX = Math.max(
+        -obstacle.width * 0.5,
+        Math.min(localDroneX, obstacle.width * 0.5),
+      );
+      const localNearestY = Math.max(
+        -obstacle.height * 0.5,
+        Math.min(localDroneY, obstacle.height * 0.5),
+      );
+      const localOffsetX = localDroneX - localNearestX;
+      const localOffsetY = localDroneY - localNearestY;
+      distance = Math.hypot(localOffsetX, localOffsetY);
+      nearestX =
+        centerX +
+        localNearestX * cosine -
+        localNearestY * sine;
+      nearestY =
+        centerY +
+        localNearestX * sine +
+        localNearestY * cosine;
+      offsetX =
+        (localOffsetX * cosine - localOffsetY * sine);
+      offsetY =
+        (localOffsetX * sine + localOffsetY * cosine);
+      normalX = distance > 0.001 ? offsetX / distance : 0;
+      normalY = distance > 0.001 ? offsetY / distance : 0;
+
+      if (distance <= 0.001) {
+        const sideDistances = [
+          {
+            distance: localDroneX + obstacle.width * 0.5,
+            normalX: -1,
+            normalY: 0,
+          },
+          {
+            distance: obstacle.width * 0.5 - localDroneX,
+            normalX: 1,
+            normalY: 0,
+          },
+          {
+            distance: localDroneY + obstacle.height * 0.5,
+            normalX: 0,
+            normalY: -1,
+          },
+          {
+            distance: obstacle.height * 0.5 - localDroneY,
+            normalX: 0,
+            normalY: 1,
+          },
+        ];
+        const nearestSide = sideDistances.reduce((nearest, side) =>
+          side.distance < nearest.distance ? side : nearest,
+        );
+        normalX =
+          nearestSide.normalX * cosine -
+          nearestSide.normalY * sine;
+        normalY =
+          nearestSide.normalX * sine +
+          nearestSide.normalY * cosine;
+      }
+    } else {
+      nearestX = Math.max(
+        obstacle.x,
+        Math.min(drone.x, obstacle.x + obstacle.width),
+      );
+      nearestY = Math.max(
+        obstacle.y,
+        Math.min(drone.y, obstacle.y + obstacle.height),
+      );
+      offsetX = drone.x - nearestX;
+      offsetY = drone.y - nearestY;
+      distance = Math.hypot(offsetX, offsetY);
+      normalX = distance > 0.001 ? offsetX / distance : 0;
+      normalY = distance > 0.001 ? offsetY / distance : 0;
+    }
 
     if (distance >= droneRadius) {
       continue;
     }
 
-    let normalX;
-    let normalY;
-
-    if (distance > 0.001) {
-      normalX = offsetX / distance;
-      normalY = offsetY / distance;
-    } else {
+    if (distance <= 0.001 && obstacle.type !== "rotating") {
       const distancesToSides = [
         { distance: drone.x - obstacle.x, normalX: -1, normalY: 0 },
         {
@@ -1487,8 +1792,18 @@ function resolveDroneObstacleCollisions() {
     drone.x += normalX * penetration;
     drone.y += normalY * penetration;
 
-    const obstacleVelocityX = obstacle.velocityX || 0;
-    const obstacleVelocityY = obstacle.velocityY || 0;
+    let obstacleVelocityX = obstacle.velocityX || 0;
+    let obstacleVelocityY = obstacle.velocityY || 0;
+    if (obstacle.type === "rotating") {
+      const centerX = obstacle.x + obstacle.width * 0.5;
+      const centerY = obstacle.y + obstacle.height * 0.5;
+      const contactOffsetX = nearestX - centerX;
+      const contactOffsetY = nearestY - centerY;
+      obstacleVelocityX +=
+        -obstacle.angularVelocity * contactOffsetY;
+      obstacleVelocityY +=
+        obstacle.angularVelocity * contactOffsetX;
+    }
     const relativeVelocityAlongNormal =
       (drone.velocityX - obstacleVelocityX) * normalX +
       (drone.velocityY - obstacleVelocityY) * normalY;
@@ -1739,13 +2054,14 @@ nextLevelButton.addEventListener("click", () => {
     return;
   }
 
-  if (!level3Unlocked) {
+  if (currentLevel === 2) {
     level3Unlocked = true;
-    nextLevelButton.disabled = true;
-    nextLevelButton.textContent = "Level 3 Unlocked";
-    nextLevelStatus.textContent =
-      "Level 3 unlocked! Its gameplay will be available in Phase 12.";
+    startLevel(3, true);
+    return;
   }
+
+  nextLevelStatus.textContent =
+    "Level 4 will be available in Phase 13.";
 });
 
 window.addEventListener("keydown", (event) => {
@@ -1819,6 +2135,8 @@ window.droneDash = {
         velocityX: obstacle.velocityX || 0,
         velocityY: obstacle.velocityY || 0,
         axis: obstacle.axis || null,
+        angle: obstacle.angle || 0,
+        angularVelocity: obstacle.angularVelocity || 0,
       })),
     };
   },
