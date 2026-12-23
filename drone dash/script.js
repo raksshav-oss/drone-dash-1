@@ -14,6 +14,8 @@ const batteryWarning = document.getElementById("battery-warning");
 const objectiveValue = document.getElementById("objective-value");
 const objectiveLevelLabel = document.getElementById("objective-level-label");
 const bonusValue = document.getElementById("bonus-value");
+const powerupHud = document.getElementById("powerup-hud");
+const powerupStatusValue = document.getElementById("powerup-status-value");
 const levelCompleteScreen = document.getElementById("level-complete-screen");
 const completionLevelLabel = document.getElementById("completion-level-label");
 const completionMessage = document.getElementById("completion-message");
@@ -36,6 +38,7 @@ const stars = [];
 const skyline = [];
 const rings = [];
 const rechargeItems = [];
+const powerups = [];
 const collectionBursts = [];
 const obstacles = [];
 const impactBursts = [];
@@ -46,6 +49,10 @@ let batteryPercent = 100;
 let ringsInitialized = false;
 let rechargeItemsInitialized = false;
 let rechargeCount = 0;
+let speedBoostRemaining = 0;
+let shieldRemaining = 0;
+let powerupMessageRemaining = 0;
+let powerupMessage = "";
 let obstaclesInitialized = false;
 let collisionCount = 0;
 let collisionCooldown = 0;
@@ -178,6 +185,11 @@ const levelConfigs = {
       { x: 0.85, y: 0.42 },
       { x: 0.66, y: 0.68 },
       { x: 0.38, y: 0.77 },
+    ],
+    powerups: [
+      { type: "speed", x: 0.18, y: 0.42 },
+      { type: "battery", x: 0.58, y: 0.74 },
+      { type: "shield", x: 0.81, y: 0.28 },
     ],
     obstacles: [
       {
@@ -390,6 +402,7 @@ function resizeCanvas() {
   clampDronePosition();
   resizeRings();
   resizeRechargeItems();
+  resizePowerups();
   resizeObstacles();
   resizeFinishPoint();
 }
@@ -520,6 +533,35 @@ function resizeRechargeItems() {
   for (const item of rechargeItems) {
     item.x = width * item.xRatio;
     item.y = height * item.yRatio;
+  }
+}
+
+function configureLevelPowerups() {
+  powerups.length = 0;
+  const powerupConfigs = levelConfigs[currentLevel].powerups;
+
+  if (!powerupConfigs) {
+    return;
+  }
+
+  for (const [index, config] of powerupConfigs.entries()) {
+    powerups.push({
+      type: config.type,
+      xRatio: config.x,
+      yRatio: config.y,
+      x: width * config.x,
+      y: height * config.y,
+      phase: index * 2.1,
+      active: true,
+      respawnTimer: 0,
+    });
+  }
+}
+
+function resizePowerups() {
+  for (const powerup of powerups) {
+    powerup.x = width * powerup.xRatio;
+    powerup.y = height * powerup.yRatio;
   }
 }
 
@@ -969,6 +1011,95 @@ function drawRechargeItems() {
   }
 }
 
+function drawPowerups() {
+  for (const powerup of powerups) {
+    if (!powerup.active) {
+      continue;
+    }
+
+    const pulse = 1 + Math.sin(elapsedTime * 4.1 + powerup.phase) * 0.1;
+    const radius = 21 * drone.scale * pulse;
+    const color =
+      powerup.type === "speed"
+        ? "#ffbf47"
+        : powerup.type === "shield"
+          ? "#be5aff"
+          : "#5cf2f2";
+
+    context.save();
+    context.translate(powerup.x, powerup.y);
+    context.rotate(elapsedTime * 0.32 + powerup.phase);
+
+    context.globalAlpha = 0.22;
+    context.fillStyle = color;
+    context.shadowColor = color;
+    context.shadowBlur = 24;
+    context.beginPath();
+    context.arc(0, 0, radius + 8, 0, Math.PI * 2);
+    context.fill();
+
+    context.globalAlpha = 1;
+    context.rotate(-(elapsedTime * 0.32 + powerup.phase));
+    context.strokeStyle = color;
+    context.fillStyle = "#091929";
+    context.lineWidth = 2.4;
+    context.shadowColor = color;
+    context.shadowBlur = 14;
+    context.beginPath();
+    for (let index = 0; index < 6; index += 1) {
+      const angle = (index / 6) * Math.PI * 2;
+      const pointX = Math.cos(angle) * radius * 0.72;
+      const pointY = Math.sin(angle) * radius * 0.72;
+      if (index === 0) {
+        context.moveTo(pointX, pointY);
+      } else {
+        context.lineTo(pointX, pointY);
+      }
+    }
+    context.closePath();
+    context.fill();
+    context.stroke();
+
+    context.fillStyle = color;
+    context.shadowBlur = 10;
+    if (powerup.type === "speed") {
+      context.beginPath();
+      context.moveTo(-radius * 0.32, -radius * 0.42);
+      context.lineTo(radius * 0.3, 0);
+      context.lineTo(-radius * 0.08, 0);
+      context.lineTo(radius * 0.28, radius * 0.42);
+      context.lineTo(-radius * 0.32, radius * 0.08);
+      context.closePath();
+      context.fill();
+    } else if (powerup.type === "shield") {
+      context.beginPath();
+      context.moveTo(0, -radius * 0.45);
+      context.lineTo(radius * 0.42, -radius * 0.12);
+      context.lineTo(radius * 0.27, radius * 0.38);
+      context.lineTo(0, radius * 0.52);
+      context.lineTo(-radius * 0.27, radius * 0.38);
+      context.lineTo(-radius * 0.42, -radius * 0.12);
+      context.closePath();
+      context.fill();
+    } else {
+      context.fillRect(
+        -radius * 0.36,
+        -radius * 0.15,
+        radius * 0.72,
+        radius * 0.3,
+      );
+      context.fillRect(
+        -radius * 0.15,
+        -radius * 0.36,
+        radius * 0.3,
+        radius * 0.72,
+      );
+    }
+
+    context.restore();
+  }
+}
+
 function roundedRectPath(x, y, rectWidth, rectHeight, radius) {
   const safeRadius = Math.min(radius, rectWidth / 2, rectHeight / 2);
   context.beginPath();
@@ -1314,6 +1445,7 @@ function startLevel(level, preserveScore = false) {
 
   configureLevelRings();
   configureLevelObstacles();
+  configureLevelPowerups();
   resetRechargeItems();
   resizeFinishPoint();
   drone.x = width * 0.5;
@@ -1331,6 +1463,12 @@ function startLevel(level, preserveScore = false) {
   batteryStat.classList.remove("is-low");
   batteryWarning.classList.remove("is-visible");
   batteryWarning.setAttribute("aria-hidden", "true");
+  speedBoostRemaining = 0;
+  shieldRemaining = 0;
+  powerupMessageRemaining = 0;
+  powerupMessage = "";
+  powerupStatusValue.textContent = "None";
+  powerupHud.classList.toggle("is-visible", currentLevel === 3);
   levelCompleteScreen.classList.remove("is-visible");
   levelCompleteScreen.setAttribute("aria-hidden", "true");
   nextLevelStatus.textContent = "";
@@ -1456,6 +1594,102 @@ function updateRechargeItems(deltaTime) {
         batteryValue.classList.add("is-bumped");
       }
     }
+  }
+
+function createPowerupBurst(powerup) {
+      const color =
+        powerup.type === "speed"
+          ? "#ffbf47"
+          : powerup.type === "shield"
+            ? "#be5aff"
+            : "#5cf2f2";
+
+      for (let index = 0; index < 20; index += 1) {
+        const angle = (index / 20) * Math.PI * 2 + randomBetween(-0.1, 0.1);
+        const speed = randomBetween(55, 145);
+        collectionBursts.push({
+          x: powerup.x,
+          y: powerup.y,
+          velocityX: Math.cos(angle) * speed,
+          velocityY: Math.sin(angle) * speed,
+          age: 0,
+          lifetime: randomBetween(0.48, 0.78),
+          size: randomBetween(2, 4.6),
+          powerupColor: color,
+        });
+      }
+
+      collectionBursts.push({
+        x: powerup.x,
+        y: powerup.y,
+        age: 0,
+        lifetime: 0.52,
+        size: 0,
+        shockwave: true,
+        powerupColor: color,
+      });
+}
+
+function updatePowerups(deltaTime) {
+      if (!gameStarted || levelCompleted || currentLevel !== 3) {
+        return;
+      }
+
+      for (const powerup of powerups) {
+        if (!powerup.active) {
+          powerup.respawnTimer -= deltaTime;
+          if (powerup.respawnTimer <= 0) {
+            powerup.active = true;
+          }
+          continue;
+        }
+
+        const distance = Math.hypot(
+          drone.x - powerup.x,
+          drone.y - powerup.y,
+        );
+        if (distance > 34 * drone.scale) {
+          continue;
+        }
+
+        powerup.active = false;
+        powerup.respawnTimer = 12;
+        createPowerupBurst(powerup);
+
+        if (powerup.type === "speed") {
+          speedBoostRemaining = 6;
+          powerupMessage = "Speed Boost";
+        } else if (powerup.type === "shield") {
+          shieldRemaining = 7;
+          powerupMessage = "Shield Active";
+        } else {
+          batteryPercent = Math.min(100, batteryPercent + 40);
+          powerupMessage = "Battery +40";
+        }
+
+        powerupMessageRemaining = 1.6;
+      }
+}
+
+function updatePowerupTimers(deltaTime) {
+      speedBoostRemaining = Math.max(0, speedBoostRemaining - deltaTime);
+      shieldRemaining = Math.max(0, shieldRemaining - deltaTime);
+      powerupMessageRemaining = Math.max(
+        0,
+        powerupMessageRemaining - deltaTime,
+      );
+
+      if (speedBoostRemaining > 0) {
+        powerupStatusValue.textContent =
+          `Speed Boost ${speedBoostRemaining.toFixed(1)}s`;
+      } else if (shieldRemaining > 0) {
+        powerupStatusValue.textContent =
+          `Shield ${shieldRemaining.toFixed(1)}s`;
+      } else if (powerupMessageRemaining > 0) {
+        powerupStatusValue.textContent = powerupMessage;
+      } else {
+        powerupStatusValue.textContent = "None";
+    }
 }
 
 function updateCollectionBursts(deltaTime) {
@@ -1510,9 +1744,13 @@ function drawCollectionBursts() {
     context.globalAlpha = 1 - progress;
 
     if (particle.shockwave) {
-      context.strokeStyle = particle.battery ? "#5cf2f2" : "#5cf2f2";
+      context.strokeStyle =
+        particle.powerupColor ||
+        (particle.battery ? "#5cf2f2" : "#5cf2f2");
       context.lineWidth = 4 * (1 - progress);
-      context.shadowColor = particle.battery ? "#5cf2f2" : "#5cf2f2";
+      context.shadowColor =
+        particle.powerupColor ||
+        (particle.battery ? "#5cf2f2" : "#5cf2f2");
       context.shadowBlur = 20;
       context.beginPath();
       context.arc(
@@ -1527,10 +1765,11 @@ function drawCollectionBursts() {
       context.fillStyle =
         progress < 0.35
           ? "#ffffff"
-          : particle.battery
-            ? "#5cf2f2"
-            : "#ffbf47";
-      context.shadowColor = particle.battery ? "#5cf2f2" : "#ffbf47";
+          : particle.powerupColor ||
+            (particle.battery ? "#5cf2f2" : "#ffbf47");
+      context.shadowColor =
+        particle.powerupColor ||
+        (particle.battery ? "#5cf2f2" : "#ffbf47");
       context.shadowBlur = 12;
       context.beginPath();
       context.arc(
@@ -1578,7 +1817,8 @@ function updateDrone(deltaTime) {
   }
 
   const input = getMovementInput();
-  const maximumSpeed = 430;
+  const maximumSpeed =
+    speedBoostRemaining > 0 ? 620 : 430;
   const targetVelocityX = input.x * maximumSpeed;
   const targetVelocityY = input.y * maximumSpeed;
   const hasInput = input.x !== 0 || input.y !== 0;
@@ -1886,6 +2126,20 @@ function drawDrone() {
   context.rotate(drone.tilt);
   context.scale(drone.scale, drone.scale);
 
+  if (shieldRemaining > 0) {
+    context.save();
+    context.globalAlpha =
+      0.42 + Math.sin(elapsedTime * 7) * 0.12;
+    context.strokeStyle = "#be5aff";
+    context.lineWidth = 3;
+    context.shadowColor = "#be5aff";
+    context.shadowBlur = 22;
+    context.beginPath();
+    context.arc(0, 0, 63, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
   context.save();
   context.globalAlpha = 0.26;
   context.fillStyle = "#5cf2f2";
@@ -2017,13 +2271,16 @@ function render(timestamp) {
   drawRingChallengePath();
   drawFinishPoint();
   drawRings();
+  drawPowerups();
   drawRechargeItems();
   drawObstacles();
   updateDrone(deltaTime);
   resolveDroneObstacleCollisions();
   updateRings(deltaTime);
   updateRechargeItems(deltaTime);
+  updatePowerups(deltaTime);
   updateCollectionBursts(deltaTime);
+  updatePowerupTimers(deltaTime);
   updateLevelProgress();
   updateHud(deltaTime);
   updateImpactEffects(deltaTime);
@@ -2109,6 +2366,14 @@ window.droneDash = {
       currentLevel,
       level3Unlocked,
       allRingsBonusAwarded,
+      speedBoostRemaining,
+      shieldRemaining,
+      powerups: powerups.map((powerup) => ({
+        type: powerup.type,
+        x: powerup.x,
+        y: powerup.y,
+        active: powerup.active,
+      })),
       collisionCount,
       impactFlash,
       rings: rings.map((ring) => ({
