@@ -61,6 +61,7 @@ let finishUnlocked = false;
 let levelCompleted = false;
 let level3Unlocked = false;
 let level4Unlocked = false;
+let level5Unlocked = false;
 let allRingsBonusAwarded = false;
 let currentLevel = 1;
 let levelRingTarget = 3;
@@ -1847,11 +1848,15 @@ function completeLevel() {
       : currentLevel === 3
         ? "Enter Level 4"
         : currentLevel === 4
-          ? "Mission Complete"
+            ? level5Unlocked
+              ? "Level 5 Unlocked"
+              : "Unlock Level 5"
         : "Next Level";
   if (currentLevel === 4) {
-    nextLevelButton.disabled = true;
-    nextLevelStatus.textContent = "All available levels complete.";
+    nextLevelButton.disabled = level5Unlocked;
+    nextLevelStatus.textContent = level5Unlocked
+        ? "Level 5 unlocked — ready for the next mission."
+        : "";
   }
 }
 
@@ -2663,6 +2668,15 @@ nextLevelButton.addEventListener("click", () => {
   if (currentLevel === 3 && levelCompleted) {
     level4Unlocked = true;
     startLevel(4, true);
+    return;
+  }
+
+  if (currentLevel === 4 && levelCompleted) {
+    level5Unlocked = true;
+    nextLevelButton.textContent = "Level 5 Unlocked";
+    nextLevelButton.disabled = true;
+    nextLevelStatus.textContent =
+      "Level 5 unlocked — ready for the next mission.";
   }
 });
 
@@ -2711,6 +2725,7 @@ window.droneDash = {
       currentLevel,
       level3Unlocked,
       level4Unlocked,
+      level5Unlocked,
       allRingsBonusAwarded,
       speedBoostRemaining,
       shieldRemaining,
