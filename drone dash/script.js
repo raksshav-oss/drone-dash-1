@@ -60,6 +60,7 @@ let impactFlash = 0;
 let finishUnlocked = false;
 let levelCompleted = false;
 let level3Unlocked = false;
+let level4Unlocked = false;
 let allRingsBonusAwarded = false;
 let currentLevel = 1;
 let levelRingTarget = 3;
@@ -1506,7 +1507,9 @@ function completeLevel() {
   completionMessage.textContent =
     currentLevel === 2
       ? "The storm route is clear. Finish reached."
-      : "Every ring collected. Finish reached.";
+      : currentLevel === 3
+        ? "The neon route is clear. Finish reached."
+        : "Every ring collected. Finish reached.";
   levelCompleteScreen.classList.add("is-visible");
   levelCompleteScreen.setAttribute("aria-hidden", "false");
   objectiveValue.textContent = `Level ${currentLevel} complete`;
@@ -1516,8 +1519,15 @@ function completeLevel() {
     currentLevel === 2
       ? "Enter Level 3"
       : currentLevel === 3
-        ? "Next Level"
+        ? level4Unlocked
+          ? "Level 4 Unlocked"
+          : "Unlock Level 4"
         : "Next Level";
+  if (currentLevel === 3 && level4Unlocked) {
+    nextLevelButton.disabled = true;
+    nextLevelStatus.textContent =
+      "Level 4 unlocked — ready for the next mission.";
+  }
 }
 
 function updateLevelProgress() {
@@ -2055,15 +2065,22 @@ function resolveDroneObstacleCollisions() {
     }
 
     if (collisionCooldown <= 0) {
-      collisionCount += 1;
       collisionCooldown = 0.18;
-      impactFlash = 0.48;
-      createImpactBurst(
-        drone.x - normalX * droneRadius,
-        drone.y - normalY * droneRadius,
-        normalX,
-        normalY,
-      );
+      if (shieldRemaining > 0) {
+        shieldRemaining = 0;
+        powerupMessage = "Shield absorbed impact";
+        powerupMessageRemaining = 1.8;
+        powerupStatusValue.textContent = powerupMessage;
+      } else {
+        collisionCount += 1;
+        impactFlash = 0.48;
+        createImpactBurst(
+          drone.x - normalX * droneRadius,
+          drone.y - normalY * droneRadius,
+          normalX,
+          normalY,
+        );
+      }
     }
 
     clampDronePosition();
@@ -2317,8 +2334,13 @@ nextLevelButton.addEventListener("click", () => {
     return;
   }
 
-  nextLevelStatus.textContent =
-    "Level 4 will be available in Phase 13.";
+  if (currentLevel === 3 && levelCompleted) {
+    level4Unlocked = true;
+    nextLevelButton.textContent = "Level 4 Unlocked";
+    nextLevelButton.disabled = true;
+    nextLevelStatus.textContent =
+      "Level 4 unlocked — ready for the next mission.";
+  }
 });
 
 window.addEventListener("keydown", (event) => {
@@ -2365,6 +2387,7 @@ window.droneDash = {
       levelRingTarget,
       currentLevel,
       level3Unlocked,
+      level4Unlocked,
       allRingsBonusAwarded,
       speedBoostRemaining,
       shieldRemaining,
