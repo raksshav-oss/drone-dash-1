@@ -18,7 +18,9 @@ const powerupHud = document.getElementById("powerup-hud");
 const powerupStatusValue = document.getElementById("powerup-status-value");
 const levelCompleteScreen = document.getElementById("level-complete-screen");
 const completionLevelLabel = document.getElementById("completion-level-label");
+const completionTitle = document.getElementById("level-complete-title");
 const completionMessage = document.getElementById("completion-message");
+const finalScoreLabel = document.getElementById("final-score-label");
 const finalScoreValue = document.getElementById("final-score-value");
 const finalRingsValue = document.getElementById("final-rings-value");
 const finalTimeValue = document.getElementById("final-time-value");
@@ -2271,6 +2273,8 @@ function startLevel(level, preserveScore = false) {
   powerupMessage = "";
   powerupStatusValue.textContent = "None";
   powerupHud.classList.toggle("is-visible", currentLevel === 3);
+  completionTitle.textContent = "Mission Complete";
+  finalScoreLabel.textContent = "Final Score";
   levelCompleteScreen.classList.remove("is-visible");
   levelCompleteScreen.setAttribute("aria-hidden", "true");
   nextLevelStatus.textContent = "";
@@ -2309,6 +2313,9 @@ function completeLevel() {
   finalTimeValue.textContent = formatMissionTime(missionElapsedTime);
   finalBatteryValue.textContent = `${Math.ceil(batteryPercent)}%`;
   completionLevelLabel.textContent = `Level ${currentLevel}`;
+  completionTitle.textContent = currentLevel === 5 ? "Victory!" : "Mission Complete";
+  finalScoreLabel.textContent =
+    currentLevel === 5 ? "Total Score" : "Final Score";
   completionMessage.textContent =
     currentLevel === 2
       ? "The storm route is clear. Finish reached."
@@ -2334,7 +2341,7 @@ function completeLevel() {
             ? "Enter Level 5"
             : "Unlock Level 5"
           : currentLevel === 5
-            ? "Final Level Complete"
+              ? "Restart Game"
             : "Next Level";
   if (currentLevel === 4) {
     nextLevelButton.disabled = false;
@@ -2342,7 +2349,7 @@ function completeLevel() {
       ? "Level 5 unlocked — enter the final mission."
       : "";
   } else if (currentLevel === 5) {
-    nextLevelButton.disabled = true;
+    nextLevelButton.disabled = false;
     nextLevelStatus.textContent = "All five levels complete. Drone Dash conquered.";
   }
 }
@@ -3148,6 +3155,23 @@ function startGame() {
   titleScreen.setAttribute("aria-hidden", "true");
 }
 
+function restartGame() {
+  gameStarted = false;
+  elapsedTime = 0;
+  previousTimestamp = 0;
+  level3Unlocked = false;
+  level4Unlocked = false;
+  level5Unlocked = false;
+  collectionBursts.length = 0;
+  impactBursts.length = 0;
+  startLevel(1);
+  titleScreen.classList.remove("is-hidden");
+  titleScreen.setAttribute("aria-hidden", "false");
+  hud.classList.remove("is-visible");
+  hud.setAttribute("aria-hidden", "true");
+  startButton.focus();
+}
+
 startButton.addEventListener("click", startGame);
 
 nextLevelButton.addEventListener("click", () => {
@@ -3172,6 +3196,10 @@ nextLevelButton.addEventListener("click", () => {
     level5Unlocked = true;
     startLevel(5, true);
     return;
+  }
+
+  if (currentLevel === 5 && levelCompleted) {
+    restartGame();
   }
 });
 
