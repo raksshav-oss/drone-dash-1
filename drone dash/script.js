@@ -580,7 +580,10 @@ const levelConfigs = {
     ],
   },
   5: {
-    ringTarget: 12,
+    ringTarget: 14,
+    startingBattery: 68,
+    batteryDrainRate: 0.45,
+    rechargeAmount: 18,
     finishRatio: { x: 0.94, y: 0.12 },
     ringPositions: [
       { x: 0.08, y: 0.16 },
@@ -592,8 +595,10 @@ const levelConfigs = {
       { x: 0.82, y: 0.16 },
       { x: 0.91, y: 0.33 },
       { x: 0.8, y: 0.48 },
-      { x: 0.66, y: 0.37 },
+      { x: 0.68, y: 0.37 },
       { x: 0.52, y: 0.52 },
+      { x: 0.47, y: 0.68 },
+      { x: 0.72, y: 0.65 },
       { x: 0.83, y: 0.25 },
     ],
     obstacles: [
@@ -856,6 +861,72 @@ const levelConfigs = {
         speed: 3.2,
         phase: 3.4,
       },
+      {
+        type: "barrier",
+        xRatio: 0.31,
+        yRatio: 0.68,
+        widthRatio: 0.18,
+        heightRatio: 0.016,
+        axis: "x",
+        travelRatio: 0.13,
+        speed: 4.9,
+        phase: 1.2,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.45,
+        yRatio: 0.44,
+        widthRatio: 0.016,
+        heightRatio: 0.18,
+        axis: "y",
+        travelRatio: 0.14,
+        speed: 5,
+        phase: 2.1,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.66,
+        yRatio: 0.55,
+        widthRatio: 0.18,
+        heightRatio: 0.016,
+        axis: "x",
+        travelRatio: 0.14,
+        speed: 5.2,
+        phase: 3.3,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.94,
+        yRatio: 0.44,
+        widthRatio: 0.016,
+        heightRatio: 0.18,
+        axis: "y",
+        travelRatio: 0.12,
+        speed: 5.1,
+        phase: 0.7,
+      },
+      {
+        type: "rotating",
+        xRatio: 0.36,
+        yRatio: 0.63,
+        widthRatio: 0.17,
+        heightRatio: 0.016,
+        rotationSpeed: 3.8,
+        phase: 0.6,
+        speed: 0,
+        travelRatio: 0,
+      },
+      {
+        type: "rotating",
+        xRatio: 0.82,
+        yRatio: 0.59,
+        widthRatio: 0.18,
+        heightRatio: 0.016,
+        rotationSpeed: -3.7,
+        phase: 2.8,
+        speed: 0,
+        travelRatio: 0,
+      },
     ],
   },
 };
@@ -980,7 +1051,7 @@ function configureLevelRings() {
       rings.push({
         x: width * position.x,
         y: height * position.y,
-        radius: currentLevel === 5 ? 34 : currentLevel === 4 ? 42 : 52,
+        radius: currentLevel === 5 ? 32 : currentLevel === 4 ? 42 : 52,
         phase: randomBetween(0, Math.PI * 2),
         active: true,
         respawnTimer: 0,
@@ -2134,7 +2205,7 @@ function updateLevelObjective() {
     : currentLevel === 4
       ? `Thread the narrow route: collect ${levelRingTarget - collectedRings} more rings, then reach finish`
       : currentLevel === 5
-        ? `Expert route: collect ${levelRingTarget - collectedRings} more rings, then reach finish`
+        ? `Expert route: collect ${levelRingTarget - collectedRings} more rings, conserve battery, then reach finish`
         : `Collect ${levelRingTarget - collectedRings} more ring${levelRingTarget - collectedRings === 1 ? "" : "s"}, then reach finish`;
 }
 
@@ -2161,7 +2232,11 @@ function startLevel(level, preserveScore = false) {
   collisionCooldown = 0;
   impactFlash = 0;
   missionElapsedTime = 0;
-  batteryPercent = 100;
+  const startingBattery =
+    levelConfigs[level].startingBattery === undefined
+      ? 100
+      : levelConfigs[level].startingBattery;
+  batteryPercent = startingBattery;
   activeKeys.clear();
 
   if (!preserveScore) {
@@ -2182,12 +2257,14 @@ function startLevel(level, preserveScore = false) {
   scoreValue.textContent = String(score).padStart(4, "0");
   ringsValue.textContent = "0";
   timerValue.textContent = "00:00";
-  batteryValue.textContent = "100%";
-  batteryFill.style.width = "100%";
-  batteryMeter.setAttribute("aria-valuenow", "100");
-  batteryStat.classList.remove("is-low");
-  batteryWarning.classList.remove("is-visible");
-  batteryWarning.setAttribute("aria-hidden", "true");
+  const displayedBattery = Math.ceil(batteryPercent);
+  const isLowBattery = batteryPercent <= 25;
+  batteryValue.textContent = `${displayedBattery}%`;
+  batteryFill.style.width = `${batteryPercent}%`;
+  batteryMeter.setAttribute("aria-valuenow", String(displayedBattery));
+  batteryStat.classList.toggle("is-low", isLowBattery);
+  batteryWarning.classList.toggle("is-visible", isLowBattery);
+  batteryWarning.setAttribute("aria-hidden", String(!isLowBattery));
   speedBoostRemaining = 0;
   shieldRemaining = 0;
   powerupMessageRemaining = 0;
@@ -2207,7 +2284,7 @@ function startLevel(level, preserveScore = false) {
           ? "Unlock Level 5"
           : currentLevel === 5
             ? "Final Level"
-        : "Next Level";
+            : "Next Level";
   objectiveLevelLabel.textContent = `Level ${currentLevel} Objective`;
   bonusValue.classList.toggle("is-visible", currentLevel === 2);
   bonusValue.classList.toggle("is-earned", false);
@@ -2216,7 +2293,7 @@ function startLevel(level, preserveScore = false) {
     currentLevel === 4
       ? `Thread the narrow route: collect ${levelRingTarget} rings, then reach finish`
       : currentLevel === 5
-        ? `Expert route: collect ${levelRingTarget} rings, then reach finish`
+        ? `Expert route: collect ${levelRingTarget} rings, conserve battery, then reach finish`
         : `Collect ${levelRingTarget} rings, then reach finish`;
 }
 
@@ -2239,9 +2316,9 @@ function completeLevel() {
         ? "The neon route is clear. Finish reached."
         : currentLevel === 4
           ? "The foundry gauntlet is clear. Finish reached."
-            : currentLevel === 5
-              ? "The eclipse course is conquered. Drone Dash is complete."
-          : "Every ring collected. Finish reached.";
+          : currentLevel === 5
+            ? "The eclipse course is conquered. Drone Dash is complete."
+            : "Every ring collected. Finish reached.";
   levelCompleteScreen.classList.add("is-visible");
   levelCompleteScreen.setAttribute("aria-hidden", "false");
   objectiveValue.textContent = `Level ${currentLevel} complete`;
@@ -2262,8 +2339,8 @@ function completeLevel() {
   if (currentLevel === 4) {
     nextLevelButton.disabled = false;
     nextLevelStatus.textContent = level5Unlocked
-        ? "Level 5 unlocked — enter the final mission."
-        : "";
+      ? "Level 5 unlocked — enter the final mission."
+      : "";
   } else if (currentLevel === 5) {
     nextLevelButton.disabled = true;
     nextLevelStatus.textContent = "All five levels complete. Drone Dash conquered.";
@@ -2336,7 +2413,11 @@ function updateRechargeItems(deltaTime) {
       if (distance <= collectionRadius) {
         item.active = false;
         item.respawnTimer = 8;
-        batteryPercent = Math.min(100, batteryPercent + 30);
+        const rechargeAmount =
+          levelConfigs[currentLevel].rechargeAmount === undefined
+            ? 30
+            : levelConfigs[currentLevel].rechargeAmount;
+        batteryPercent = Math.min(100, batteryPercent + rechargeAmount);
         rechargeCount += 1;
         createBatteryBurst(item);
         batteryValue.classList.remove("is-bumped");
@@ -2474,7 +2555,11 @@ function updateHud(deltaTime) {
   }
 
   missionElapsedTime += deltaTime;
-  batteryPercent = Math.max(0, batteryPercent - deltaTime * 0.2);
+  const batteryDrainRate =
+    levelConfigs[currentLevel].batteryDrainRate === undefined
+      ? 0.2
+      : levelConfigs[currentLevel].batteryDrainRate;
+  batteryPercent = Math.max(0, batteryPercent - deltaTime * batteryDrainRate);
   timerValue.textContent = formatMissionTime(missionElapsedTime);
   const displayedBattery = Math.ceil(batteryPercent);
   batteryValue.textContent = `${displayedBattery}%`;
