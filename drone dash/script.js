@@ -252,7 +252,7 @@ const levelConfigs = {
         heightRatio: 0.018,
         axis: "x",
         travelRatio: 0.18,
-        speed: 1.65,
+        speed: 2.1,
         phase: 1.3,
       },
       {
@@ -350,13 +350,13 @@ const levelConfigs = {
     finishRatio: { x: 0.92, y: 0.13 },
     ringPositions: [
       { x: 0.1, y: 0.18 },
-      { x: 0.25, y: 0.36 },
-      { x: 0.43, y: 0.17 },
-      { x: 0.55, y: 0.42 },
-      { x: 0.72, y: 0.15 },
-      { x: 0.88, y: 0.34 },
-      { x: 0.77, y: 0.61 },
-      { x: 0.54, y: 0.78 },
+      { x: 0.26, y: 0.36 },
+      { x: 0.4, y: 0.18 },
+      { x: 0.54, y: 0.36 },
+      { x: 0.69, y: 0.17 },
+      { x: 0.84, y: 0.35 },
+      { x: 0.76, y: 0.55 },
+      { x: 0.58, y: 0.7 },
       { x: 0.28, y: 0.72 },
     ],
     obstacles: [
@@ -408,7 +408,7 @@ const levelConfigs = {
         heightRatio: 0.018,
         axis: "y",
         travelRatio: 0.15,
-        speed: 2.2,
+        speed: 3.1,
         phase: 0.3,
       },
       {
@@ -419,7 +419,7 @@ const levelConfigs = {
         heightRatio: 0.018,
         axis: "x",
         travelRatio: 0.16,
-        speed: 2.15,
+        speed: 3,
         phase: 1.1,
       },
       {
@@ -430,7 +430,7 @@ const levelConfigs = {
         heightRatio: 0.2,
         axis: "y",
         travelRatio: 0.18,
-        speed: 2.35,
+        speed: 3.25,
         phase: 2.2,
       },
       {
@@ -441,7 +441,7 @@ const levelConfigs = {
         heightRatio: 0.018,
         axis: "x",
         travelRatio: 0.15,
-        speed: 2.25,
+        speed: 3.15,
         phase: 0.6,
       },
       {
@@ -452,7 +452,7 @@ const levelConfigs = {
         heightRatio: 0.18,
         axis: "y",
         travelRatio: 0.13,
-        speed: 2.4,
+        speed: 3.4,
         phase: 1.8,
       },
       {
@@ -463,7 +463,7 @@ const levelConfigs = {
         heightRatio: 0.018,
         axis: "x",
         travelRatio: 0.11,
-        speed: 2.5,
+        speed: 3.5,
         phase: 3.2,
       },
       {
@@ -474,7 +474,7 @@ const levelConfigs = {
         heightRatio: 0.018,
         axis: "x",
         travelRatio: 0.13,
-        speed: 2.1,
+        speed: 3.05,
         phase: 4.1,
       },
       {
@@ -485,7 +485,7 @@ const levelConfigs = {
         heightRatio: 0.15,
         axis: "y",
         travelRatio: 0.11,
-        speed: 2.3,
+        speed: 3.3,
         phase: 2.8,
       },
       {
@@ -494,7 +494,7 @@ const levelConfigs = {
         yRatio: 0.55,
         widthRatio: 0.17,
         heightRatio: 0.018,
-        rotationSpeed: 2.1,
+        rotationSpeed: 2.6,
         phase: 0.4,
         speed: 0,
         travelRatio: 0,
@@ -505,7 +505,7 @@ const levelConfigs = {
         yRatio: 0.55,
         widthRatio: 0.18,
         heightRatio: 0.018,
-        rotationSpeed: -1.9,
+        rotationSpeed: -2.4,
         phase: 1.5,
         speed: 0,
         travelRatio: 0,
@@ -516,7 +516,7 @@ const levelConfigs = {
         yRatio: 0.78,
         widthRatio: 0.15,
         heightRatio: 0.018,
-        rotationSpeed: 2.3,
+        rotationSpeed: 2.8,
         phase: 2.4,
         speed: 0,
         travelRatio: 0,
@@ -529,7 +529,7 @@ const levelConfigs = {
         heightRatio: 0.02,
         axis: "y",
         travelRatio: 0.14,
-        speed: 1.8,
+        speed: 2.2,
         phase: 0.8,
       },
       {
@@ -540,7 +540,7 @@ const levelConfigs = {
         heightRatio: 0.02,
         axis: "x",
         travelRatio: 0.12,
-        speed: 1.65,
+        speed: 2.1,
         phase: 2.6,
       },
       {
@@ -551,8 +551,30 @@ const levelConfigs = {
         heightRatio: 0.02,
         axis: "y",
         travelRatio: 0.13,
-        speed: 1.9,
+        speed: 2.3,
         phase: 3.7,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.45,
+        yRatio: 0.46,
+        widthRatio: 0.18,
+        heightRatio: 0.018,
+        axis: "x",
+        travelRatio: 0.17,
+        speed: 3.6,
+        phase: 0.5,
+      },
+      {
+        type: "barrier",
+        xRatio: 0.9,
+        yRatio: 0.62,
+        widthRatio: 0.018,
+        heightRatio: 0.18,
+        axis: "y",
+        travelRatio: 0.16,
+        speed: 3.8,
+        phase: 1.2,
       },
     ],
   },
@@ -678,7 +700,7 @@ function configureLevelRings() {
       rings.push({
         x: width * position.x,
         y: height * position.y,
-        radius: 52,
+        radius: currentLevel === 4 ? 42 : 52,
         phase: randomBetween(0, Math.PI * 2),
         active: true,
         respawnTimer: 0,
@@ -1182,6 +1204,16 @@ function drawRingChallengePath() {
     }
   }
 
+  if (currentLevel === 4) {
+    context.save();
+    context.strokeStyle = "rgba(115, 245, 220, 0.045)";
+    context.lineWidth = 34 * drone.scale;
+    context.setLineDash([]);
+    context.shadowBlur = 0;
+    context.stroke();
+    context.restore();
+  }
+
   context.stroke();
   context.setLineDash([]);
   context.restore();
@@ -1660,7 +1692,8 @@ function updateRings(deltaTime) {
     const distanceX = drone.x - ring.x;
     const distanceY = drone.y - ring.y;
     const distance = Math.hypot(distanceX, distanceY);
-    const collectionRadius = ring.radius * drone.scale * 0.55;
+    const collectionRadius =
+      ring.radius * drone.scale * (currentLevel === 4 ? 0.38 : 0.55);
 
     if (distance <= collectionRadius) {
       ring.active = false;
@@ -1702,7 +1735,9 @@ function updateLevelObjective() {
     : "Bonus +500";
   objectiveValue.textContent = finishUnlocked
     ? "Finish unlocked — reach the finish"
-    : `Collect ${levelRingTarget - collectedRings} more ring${levelRingTarget - collectedRings === 1 ? "" : "s"}, then reach finish`;
+    : currentLevel === 4
+      ? `Thread the narrow route: collect ${levelRingTarget - collectedRings} more rings, then reach finish`
+      : `Collect ${levelRingTarget - collectedRings} more ring${levelRingTarget - collectedRings === 1 ? "" : "s"}, then reach finish`;
 }
 
 function resetRechargeItems() {
@@ -1776,7 +1811,9 @@ function startLevel(level, preserveScore = false) {
   bonusValue.classList.toggle("is-earned", false);
   bonusValue.textContent = "Bonus +500";
   objectiveValue.textContent =
-    `Collect ${levelRingTarget} rings, then reach finish`;
+    currentLevel === 4
+      ? `Thread the narrow route: collect ${levelRingTarget} rings, then reach finish`
+      : `Collect ${levelRingTarget} rings, then reach finish`;
 }
 
 function completeLevel() {
